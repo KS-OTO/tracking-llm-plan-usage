@@ -4,9 +4,9 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  balancedGridColumns,
   formatDateTime,
   formatReset,
-  isCompactAccounts,
   maskKey,
   metricGridClass,
   pickLogoUrl,
@@ -252,30 +252,40 @@ describe('账号卡网格的列策略（#18）', () => {
     expect(shouldSpanFullRow(2)).toBe(true)
   })
 
-  it('5 个 Key 起切密排（一行最多 5 个，不再一行一个）', () => {
-    expect(isCompactAccounts(4)).toBe(false)
-    expect(isCompactAccounts(5)).toBe(true)
+  it('均衡列数：一行最多 5 个，超过后按最少行数均分', () => {
+    expect(balancedGridColumns(1)).toBe(1)
+    expect(balancedGridColumns(4)).toBe(4)
+    expect(balancedGridColumns(5)).toBe(5)
+    // 6 → 2 行 → 3 + 3（不是 auto-fit 的 5 + 1）
+    expect(balancedGridColumns(6)).toBe(3)
+    // 7 → 2 行 → 4 + 3
+    expect(balancedGridColumns(7)).toBe(4)
+    // 9 → 2 行 → 5 + 4
+    expect(balancedGridColumns(9)).toBe(5)
+    // 11 → 3 行 → 4 + 4 + 3
+    expect(balancedGridColumns(11)).toBe(4)
+    // 14 → 3 行 → 5 + 5 + 4
+    expect(balancedGridColumns(14)).toBe(5)
   })
 
   /**
-   * 守卫：谓词、模板、样式表三处必须同时存在。
+   * 守卫：函数、模板、样式表三处必须同时存在。
    *
-   * 这三个谓词的分工是「App.vue 按区块的 Key 数决定列策略」，组件侧一律不判断。
-   * 漏了任何一环都不会让别的用例失败 —— 只会在「5 个 Key 的账号」上肉眼可见，
+   * 分工是「App.vue 按区块的 Key 数决定列数」，组件侧一律不判断。
+   * 漏了任何一环都不会让别的用例失败 —— 只会在「6 个 Key 的账号」上肉眼可见，
    * 而那正是没人会天天搭的测试数据。所以在这里把接线固定住。
    */
-  it('谓词真的接到了模板与样式表上', () => {
+  it('列数策略真的接到了模板与样式表上', () => {
     const app = readFileSync(resolve(SRC_DIR, 'App.vue'), 'utf8')
     const css = readFileSync(resolve(SRC_DIR, 'assets/layout.css'), 'utf8')
 
     expect(app).toContain("'grid-span-all': shouldSpanFullRow(section.count)")
-    expect(app).toContain("'section-compact': isCompactAccounts(section.count)")
+    expect(app).toContain("'--grid-card-cols': balancedGridColumns(section.count)")
     // 只有谓词、没有规则 = 静默失效
     expect(css).toContain('.grid-span-all {')
-    expect(css).toContain('.section-compact .grid-cards {')
-    // 密排的轨道下限必须窄到能让 5 个并排：5×240 + 4×12 = 1248 ≤ 卡内最大 1502；
-    // 同时必须宽到 6 个放不下（6×240 + 5×12 = 1500 也放得下，所以下限是 250 而不是 240）。
-    expect(css).toMatch(/\.section-compact \.grid-cards \{\s*--card-min: 250px;/)
+    expect(css).toContain('.grid-cards--wide {')
+    expect(css).toContain('--grid-card-cols')
+    expect(css).toContain('--card-min-floor: 250px;')
     // 「一行一个」的旧口径不得复活：那会把 5 个 Key 排成 5 行
     expect(css).not.toContain('.section-compact .window-block {')
     expect(css).not.toContain('.section-compact .grid-cards {\n  grid-template-columns')

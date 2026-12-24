@@ -226,23 +226,31 @@ export function shouldSpanFullRow(accountCount: number): boolean {
   return accountCount >= MIN_ACCOUNTS_FOR_FULL_ROW
 }
 
-/**
- * 卡内 Key（账号）数是否多到该**收窄轨道**、一行排满 5 个（#18 的既有策略）。
- *
- * `.grid-cards--wide` 的轨道下限是 360px —— 够放下并排读数，但独占整行时
- * 1440 视口只能排 3 列、1920 视口 4 列，5 个 Key 就成了「4 + 1」的残行。
- * 达到阈值后由 App.vue 加 `.section-compact`，轨道下限收到 250px：
- * 桌面端一行最多 5 列（6 列需要的 1560px 超过卡内最大可用宽度 1502px），
- * 超出的 Key 换行、最后一行左对齐。窄屏按 4 / 3 / 2 / 1 列自然降级。
- *
- * 阈值取 5：**只有 5 个 Key 起才需要这么窄的卡**；4 个 Key 用 360px 的卡
- * 仍有 4 列可排，没必要把卡压窄。与 `shouldSpanFullRow` 同源：都由 App.vue
- * 按「这一节有几个 Key」决定，10 个 Section 自己不判断 —— 各写一遍必然漂。
- */
-export const COMPACT_ACCOUNTS_THRESHOLD = 5
+/** 账号卡一行最多排几个：固定上限，超出即换行并均分。 */
+export const MAX_ACCOUNTS_PER_ROW = 5
 
-export function isCompactAccounts(accountCount: number): boolean {
-  return accountCount >= COMPACT_ACCOUNTS_THRESHOLD
+/**
+ * 账号卡的均衡列数：先用「一行最多 5 个」算出最少需要几行，再按行数均分取整。
+ *
+ *   6 个  → 2 行 → ceil(6/2)  = 3 列（每行 3 个）
+ *   7 个  → 2 行 → ceil(7/2)  = 4 列（第一行 4，第二行 3）
+ *   14 个 → 3 行 → ceil(14/3) = 5 列（5 + 5 + 4）
+ *
+ * 为什么不在 CSS 里靠 auto-fit 自然换行：auto-fit 永远先塞满 5 列，
+ * 6 个 Key 会排成「5 + 1」的残行（屏幕下半边空出一整行）。把列数按此公式算好后
+ * 由 App.vue 写到 `--grid-card-cols`，`layout.css` 据此封顶列数；容器不够宽时
+ * 轨道下限 250px 仍会让 auto-fit 自动降级（4 / 3 / 2 / 1 列）。
+ *
+ * 与 `shouldSpanFullRow` 同源：都由 App.vue 按「这一节有几个 Key」决定，
+ * 各 Section 自己不判断 —— 各写一遍必然漂。
+ */
+export function balancedGridColumns(accountCount: number): number {
+  if (!Number.isFinite(accountCount) || accountCount <= 1) {
+    return 1
+  }
+  const count = Math.floor(accountCount)
+  const rows = Math.ceil(count / MAX_ACCOUNTS_PER_ROW)
+  return Math.ceil(count / rows)
 }
 
 /**

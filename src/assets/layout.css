@@ -221,35 +221,42 @@
   height: 100%;
 }
 
-/** 卡内还要再排读数、或读数较多时，给足最小宽度（如账号卡内的窗口块）。 */
+/**
+ * 账号卡网格（`.grid-cards--wide`）：按 `--grid-card-cols` 均衡列数，一行最多 5 个。
+ *
+ * App.vue 用 `utils.balancedGridColumns(Key 数)` 算出每行应排几列（6 个 → 3 列，
+ * 7 个 → 4 列，14 个 → 5 列），写成内联自定义属性 `--grid-card-cols`。
+ * 轨道下限取「均分宽度」：
+ *   (100% - (N-1)×gap) / N  →  容器够宽时恰好只放得下 N 列，不出现「5 + 1」残行；
+ * 再与 250px 取 max：容器变窄时由 250px 兜底，auto-fit 自动降到 4 / 3 / 2 / 1 列，
+ * 保持原有响应式阶梯。250px 的推导：主容器上限 1600 − 留白 48 − 卡内边距 48 = 1502px，
+ * 5 列只需 5×250 + 4×12 = 1298px，1440 视口即可排满；6 列需 1560px，任何视口都排不下。
+ *
+ * 为什么不直接用固定 `repeat(N, 1fr)`：内联列数无法随视口降级，手机上会把卡片挤扁。
+ * `min(100%, …)` 防止极窄容器里 100% 轨道溢出。
+ */
 .grid-cards--wide {
-  --card-min: 360px;
+  --card-min-floor: 250px;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(
+          var(--card-min-floor),
+          calc(
+            (100% - (var(--grid-card-cols, 5) - 1) * var(--td-size-5)) / var(--grid-card-cols, 5)
+          )
+        )
+      ),
+      1fr
+    )
+  );
 }
 
 /** 紧凑卡片（如总览的导航卡）。 */
 .grid-cards--tight {
   --card-min: 200px;
-}
-
-/**
- * 密排：Key 多到 ≥5 个时把轨道下限从 360px 收到 250px，一行最多 5 个 Key
- * （`utils.isCompactAccounts`）。
- *
- * 与 `.grid-span-all` 同源 —— 都由 App.vue 按「这一节有几个 Key」决定，组件不判断。
- *
- * 为什么是 250px 而不是「一行一个」（旧口径）：5 个 Key 排 5 行屏效比极差。
- * 250px 是让 5 个 Key 在**桌面端一行排满**的唯一区间：主容器上限 1600px、
- * 左右留白各 24px、区块卡 body 左右内边距各 24px，卡内可用宽度最大 1502px；
- *   5 列 = 5×250 + 4×12（gap）= 1298px  → 1440 视口（卡内 1342px）即可排满 5 列；
- *   6 列 = 6×250 + 5×12（gap）= 1560px  → 任何视口都放不下。
- * 于是 auto-fit 天然封顶在 5 列，超出的 Key 换行且最后一行左对齐（Grid 默认），
- * 不需要再写 max-width 或额外断点。更窄的屏幕按 4 / 3 / 2 / 1 列自然降级。
- *
- * 不再去掉窗口块底色：并排的格子需要白底彼此分开，那套「去底色 + 去横向内边距」
- * 只在「一行一个」的行式列表里才成立。
- */
-.section-compact .grid-cards {
-  --card-min: 250px;
 }
 
 /* ============================================================
@@ -295,7 +302,7 @@
  *
  * 所以卡内两层不走 token，走这两个语义变量：值只此一处，`theme.css` 的
  * `--td-radius-medium`（20px，实测大卡）继续管 `t-card` / `t-tooltip`。
- * 这是本项目既有的「变量过桥」约定 —— 同 `.section-compact` 的 `--card-min`
+ * 这是本项目既有的「变量过桥」约定 —— 同 `.grid-cards--wide` 的 `--grid-card-cols`
  * 与 `--app-last-updated-display`。
  */
 :root {
