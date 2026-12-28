@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 export interface ProviderStatus {
   configured: boolean
   count: number
@@ -133,7 +135,7 @@ export function isFailedAccount<T>(
 
 /** 账号显示名：别名优先，无别名退化为「账号 N」（用于失败提示等需要序号的场合）。 */
 export function accountName(account: { keyHint: string; label?: string }, index: number): string {
-  return account.label || `账号 ${index + 1}`
+  return account.label || t('common.accountName', { n: index + 1 })
 }
 
 /**

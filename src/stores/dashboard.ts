@@ -13,6 +13,7 @@ import { defineStore } from 'pinia'
 
 import { api, ApiError } from '../api'
 import { FALLBACK_SITE_CONFIG } from '../types'
+import { t } from '../i18n'
 import type {
   AliyunPackagesResponse,
   BaiduQianfanResponse,
@@ -262,10 +263,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
       const reason =
         usageOutcome.status === 'rejected'
           ? usageOutcome.reason
-          : new ApiError(
-              'BAD_USAGE_ENVELOPE',
-              '后端未返回 /api/usage 的 providers 字段（服务端版本可能过旧）',
-            )
+          : new ApiError('BAD_USAGE_ENVELOPE', t('api.missingProviders'))
       applyFailure(reason, deepseek)
       applyFailure(reason, volcPlan)
       applyFailure(reason, zhipu)

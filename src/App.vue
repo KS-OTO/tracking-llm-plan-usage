@@ -2,6 +2,9 @@
 import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RefreshIcon, MoonIcon, SunnyIcon } from 'tdesign-icons-vue-next'
+import enUSLocale from 'tdesign-vue-next/es/locale/en_US'
+import zhCNLocale from 'tdesign-vue-next/es/locale/zh_CN'
+import { useI18n } from 'vue-i18n'
 
 import AccountSection from './components/AccountSection.vue'
 import AliyunSection from './components/AliyunSection.vue'
@@ -18,6 +21,7 @@ import VolcPlanSection from './components/VolcPlanSection.vue'
 import ZhipuSection from './components/ZhipuSection.vue'
 import { isZhipuPlanAccount } from './components/ZhipuDetail'
 import { useDashboardStore } from './stores/dashboard'
+import { useLocaleStore } from './stores/locale'
 import { useThemeStore } from './stores/theme'
 import type { NewApiResponse } from './types'
 import { DEFAULT_SITE_NAME, isFailedAccount } from './types'
@@ -60,6 +64,17 @@ const theme = useThemeStore()
 const { isDark } = storeToRefs(theme)
 const { toggle: toggleTheme } = theme
 
+const localeStore = useLocaleStore()
+const { locale } = storeToRefs(localeStore)
+const { toggle: toggleLocale } = localeStore
+const { t } = useI18n()
+const tdesignLocale = computed(() => (locale.value === 'en-US' ? enUSLocale : zhCNLocale))
+
+/** 服务端未配置 SITE_NAME 时返回中文默认名；英文界面下翻译该默认值，自定义名原样保留。 */
+const displaySiteName = computed(() =>
+  site.value.name === DEFAULT_SITE_NAME ? t('common.defaultSiteName') : site.value.name,
+)
+
 const activeTab = ref<string>('overview')
 
 /** 自动刷新开关联动（含键盘可达补偿：t-switch 1.20.6 无键盘支持，change 事件兜底）。 */
@@ -98,16 +113,16 @@ const failedProviders = computed(() => {
       entries.push({ name, error: slice.error })
     }
   }
-  check('火山方舟', volcPlan.value)
-  check('火山推理', volcInference.value)
-  check('智谱 GLM', zhipu.value)
-  check('阿里 Token Plan', tokenPlan.value)
+  check(t('providers.volc'), volcPlan.value)
+  check(t('providers.volcInference'), volcInference.value)
+  check(t('providers.zhipuPlan'), zhipu.value)
+  check(t('providers.aliyunTokenPlan'), tokenPlan.value)
   check('DeepSeek', deepseek.value)
-  check('阿里资源包', aliyun.value)
-  check('模力方舟', gitee.value)
-  check('百度千帆', baidu.value)
+  check(t('providers.aliyunPacksShort'), aliyun.value)
+  check(t('providers.gitee'), gitee.value)
+  check(t('providers.baidu'), baidu.value)
   check('OpenRouter', openrouter.value)
-  check('订阅套餐（Kimi/MiniMax/OpenCode Go/Command Code/ZenMux）', plans.value)
+  check(t('providers.plansAll'), plans.value)
   check('New API', newapi.value)
   check('Sub2API', subapi.value)
   check('StepFun', stepfun.value)
@@ -202,6 +217,8 @@ const newapiWallet = computed(() => newapiByMode(false))
  */
 interface PlatformSection<C extends Component> {
   key: string
+  /** 稳定 ASCII 排序键，默认取 key；中英切换后卡片顺序恒定。 */
+  sortKey?: string
   name: string
   /** 该平台的 Key（账号）数 —— 排序第一关键字。 */
   count: number
@@ -224,7 +241,7 @@ function platformSection<C extends Component>(
   meta: { key: string; name: string; count: number; anchor: string; hidden?: boolean },
   props: PropsOf<C>,
 ): PlatformSection<C> {
-  return { ...meta, component, props }
+  return { ...meta, sortKey: meta.key, component, props }
 }
 
 /** 套餐订阅：火山 Agent Plan / 智谱 Coding Plan / 百炼 Token Plan / 各订阅套餐平台。 */
@@ -234,7 +251,7 @@ const subscriptionSections = computed(() =>
       VolcPlanSection,
       {
         key: 'volc-plan',
-        name: '火山方舟 Agent Plan',
+        name: t('providers.volcAgent'),
         count: accountCounts.value.volcPlan,
         anchor: 'volc-plan',
         hidden: volcPlan.value.notConfigured,
@@ -252,7 +269,7 @@ const subscriptionSections = computed(() =>
       ZhipuSection,
       {
         key: 'zhipu',
-        name: '智谱 GLM Coding Plan',
+        name: t('providers.zhipuCoding'),
         count: zhipuPlanAccounts.value.length,
         anchor: 'zhipu',
         hidden: zhipu.value.notConfigured || !hasZhipuCodingPlan.value,
@@ -269,7 +286,7 @@ const subscriptionSections = computed(() =>
       TokenPlanSection,
       {
         key: 'tokenplan',
-        name: '阿里云百炼 Token Plan',
+        name: t('providers.tokenPlan'),
         count: accountCounts.value.tokenPlan,
         anchor: 'tokenplan',
         hidden: tokenPlan.value.notConfigured,
@@ -300,7 +317,7 @@ const subscriptionSections = computed(() =>
             NewApiSection,
             {
               key: 'newapi-subscription',
-              name: 'New API 订阅额度',
+              name: t('providers.newApi'),
               count: newapiSubscription.value.accounts.length,
               anchor: 'newapi-subscription',
             },
@@ -318,15 +335,19 @@ const subscriptionSections = computed(() =>
       ? [
           platformSection(
             AccountSection,
-            { key: 'plans-empty', name: '订阅套餐', count: 0, anchor: 'plans' },
             {
-              title: '订阅套餐',
+              key: 'plans-empty',
+              name: t('providers.subscriptionPlans'),
+              count: 0,
+              anchor: 'plans',
+            },
+            {
+              title: t('providers.subscriptionPlans'),
               loading: loading.value && plans.value.data === null,
               error: plans.value.error,
               notConfigured: plans.value.notConfigured,
               empty: plans.value.data?.configured === 0,
-              emptyText:
-                '未配置订阅套餐密钥（KIMI_API_KEY / MINIMAX_API_KEY / OPENCODE_GO_API_KEY）',
+              emptyText: t('empty.plansKeys'),
             },
           ),
         ]
@@ -341,7 +362,7 @@ const balanceSections = computed(() =>
       ZhipuSection,
       {
         key: 'zhipu-balance',
-        name: '智谱 GLM 余额',
+        name: t('providers.zhipuBalance'),
         count: accountCounts.value.zhipu,
         anchor: 'zhipu-balance',
         hidden: zhipu.value.notConfigured,
@@ -358,7 +379,7 @@ const balanceSections = computed(() =>
       DeepSeekSection,
       {
         key: 'deepseek',
-        name: 'DeepSeek 余额',
+        name: t('providers.deepseekBalance'),
         count: accountCounts.value.deepseek,
         anchor: 'deepseek',
         hidden: deepseek.value.notConfigured,
@@ -374,7 +395,7 @@ const balanceSections = computed(() =>
       AliyunSection,
       {
         key: 'aliyun',
-        name: '阿里云百炼 资源包',
+        name: t('providers.aliyunPacks'),
         count: accountCounts.value.aliyun,
         anchor: 'aliyun',
         hidden: aliyun.value.notConfigured,
@@ -390,7 +411,7 @@ const balanceSections = computed(() =>
       GiteeSection,
       {
         key: 'gitee',
-        name: '模力方舟（Gitee AI）',
+        name: t('providers.giteeBalance'),
         count: accountCounts.value.gitee,
         anchor: 'gitee',
         hidden: gitee.value.notConfigured,
@@ -406,7 +427,7 @@ const balanceSections = computed(() =>
       BaiduSection,
       {
         key: 'baidu',
-        name: '百度千帆',
+        name: t('providers.baiduBalance'),
         count: accountCounts.value.baidu,
         anchor: 'baidu',
         hidden: baidu.value.notConfigured,
@@ -513,7 +534,7 @@ const balanceSections = computed(() =>
             NewApiSection,
             {
               key: 'newapi',
-              name: 'New API 钱包余额',
+              name: t('providers.newApiWallet'),
               count: newapiWallet.value.accounts.length,
               anchor: 'newapi',
             },
@@ -583,7 +604,7 @@ function onLogoError(): void {
  * 两个都没有时不渲染整个品牌位，让 `.t-menu__logo` 真正为空，避免留下一个带外边距的空壳。
  */
 const showLogo = computed(() => activeLogoUrl.value !== null)
-const showBrand = computed(() => showLogo.value || Boolean(site.value.name))
+const showBrand = computed(() => showLogo.value || Boolean(displaySiteName.value))
 
 /**
  * 站点名 → 浏览器标签页标题（index.html 里的 <title> 只是首屏默认值）。
@@ -592,9 +613,9 @@ const showBrand = computed(() => showLogo.value || Boolean(site.value.name))
  * 空标题在浏览器标签栏/收藏夹里是一片空白，所以回落到默认名。
  */
 watch(
-  () => site.value.name,
-  (name) => {
-    document.title = name || DEFAULT_SITE_NAME
+  [displaySiteName, () => locale.value],
+  ([name]) => {
+    document.title = name || t('common.defaultSiteName')
   },
   { immediate: true },
 )
@@ -637,174 +658,187 @@ watch(
 </script>
 
 <template>
-  <t-layout class="app-layout">
-    <t-header class="app-header">
-      <t-head-menu v-model="activeTab" theme="light" class="app-menu" @change="onMenuChange">
-        <template #logo>
-          <!-- 站点名可被 SITE_NAME 显式配成空（只显示 Logo）。此时 .app-brand 只剩一个
-               子元素，flex 的 gap 自然不产生间距，不需要额外分支。 -->
-          <span v-if="showBrand" class="app-brand">
-            <!-- alt 留空：紧邻的文字标题已经承担了名称语义，再读一遍 Logo 只会重复。
-                 主题切换时 src 换成另一套（明亮 / 暗黑），回落规则见 utils.pickLogoUrl。 -->
-            <img
-              v-if="showLogo"
-              class="app-logo"
-              :src="activeLogoUrl ?? ''"
-              alt=""
-              @error="onLogoError"
-            />
-            <span v-if="site.name" class="app-title">{{ site.name }}</span>
-          </span>
-        </template>
-        <t-menu-item value="overview">总览</t-menu-item>
-        <t-menu-item value="subscription">套餐订阅</t-menu-item>
-        <t-menu-item value="balance">余额账户</t-menu-item>
-        <template #operations>
-          <t-space size="medium" align="center">
-            <!-- 时间文案整块在窄屏撤出导航（≤1199 时 display 变 none，值见 layout.css
-                 的 --app-last-updated-display），改由内容区顶部的 .app-status-compact
-                 承担 —— 两处不会同时可见。这里保留「更新于 / 下次刷新 / ·」的完整结构，
-                 宽屏下 gap 负责间距（模板换行空白会被编译器折叠）。 -->
-            <span class="last-updated" aria-live="polite">
-              <span class="last-updated__updated">
-                <span class="last-updated__label">更新于</span>
-                <span class="num">{{ lastUpdatedText || '—' }}</span>
-              </span>
-              <span class="last-updated__sep">·</span>
-              <span class="last-updated__next">
-                <span class="last-updated__label">下次刷新</span>
-                <span class="num">{{ nextRefreshText || '已暂停' }}</span>
-              </span>
+  <t-config-provider :global-config="tdesignLocale">
+    <t-layout class="app-layout">
+      <t-header class="app-header">
+        <t-head-menu v-model="activeTab" theme="light" class="app-menu" @change="onMenuChange">
+          <template #logo>
+            <!-- 站点名可被 SITE_NAME 显式配成空（只显示 Logo）。此时 .app-brand 只剩一个
+                 子元素，flex 的 gap 自然不产生间距，不需要额外分支。 -->
+            <span v-if="showBrand" class="app-brand">
+              <!-- alt 留空：紧邻的文字标题已经承担了名称语义，再读一遍 Logo 只会重复。
+                   主题切换时 src 换成另一套（明亮 / 暗黑），回落规则见 utils.pickLogoUrl。 -->
+              <img
+                v-if="showLogo"
+                class="app-logo"
+                :src="activeLogoUrl ?? ''"
+                alt=""
+                @error="onLogoError"
+              />
+              <span v-if="displaySiteName" class="app-title">{{ displaySiteName }}</span>
             </span>
-            <t-tooltip :content="`每 ${refreshIntervalSeconds} 秒自动刷新，页面隐藏时暂停`">
-              <span class="switch-wrap">
-                <t-switch
-                  v-model="autoRefresh"
-                  size="small"
-                  aria-label="自动刷新开关"
-                  @change="onAutoRefreshToggle"
-                />
+          </template>
+          <t-menu-item value="overview">{{ t('header.tabOverview') }}</t-menu-item>
+          <t-menu-item value="subscription">{{ t('header.tabSubscription') }}</t-menu-item>
+          <t-menu-item value="balance">{{ t('header.tabBalance') }}</t-menu-item>
+          <template #operations>
+            <t-space size="medium" align="center">
+              <!-- 时间文案整块在窄屏撤出导航（≤1199 时 display 变 none，值见 layout.css
+                   的 --app-last-updated-display），改由内容区顶部的 .app-status-compact
+                   承担 —— 两处不会同时可见。这里保留「更新于 / 下次刷新 / ·」的完整结构，
+                   宽屏下 gap 负责间距（模板换行空白会被编译器折叠）。 -->
+              <span class="last-updated" aria-live="polite">
+                <span class="last-updated__updated">
+                  <span class="last-updated__label">{{ t('header.updatedAt') }}</span>
+                  <span class="num">{{ lastUpdatedText || t('common.noData') }}</span>
+                </span>
+                <span class="last-updated__sep">·</span>
+                <span class="last-updated__next">
+                  <span class="last-updated__label">{{ t('header.nextRefresh') }}</span>
+                  <span class="num">{{ nextRefreshText || t('common.paused') }}</span>
+                </span>
               </span>
-            </t-tooltip>
-            <t-tooltip content="切换浅色 / 深色主题">
-              <t-button
-                theme="default"
-                variant="outline"
-                :aria-label="isDark ? '切换为浅色模式' : '切换为深色模式'"
-                @click="toggleTheme"
+              <t-tooltip
+                :content="t('header.autoRefreshTooltip', { seconds: refreshIntervalSeconds })"
               >
-                <template #icon>
-                  <SunnyIcon v-if="isDark" />
-                  <MoonIcon v-else />
-                </template>
+                <span class="switch-wrap">
+                  <t-switch
+                    v-model="autoRefresh"
+                    size="small"
+                    :aria-label="t('header.autoRefreshLabel')"
+                    @change="onAutoRefreshToggle"
+                  />
+                </span>
+              </t-tooltip>
+              <t-tooltip :content="t('header.themeTooltip')">
+                <t-button
+                  theme="default"
+                  variant="outline"
+                  :aria-label="isDark ? t('header.switchToLight') : t('header.switchToDark')"
+                  @click="toggleTheme"
+                >
+                  <template #icon>
+                    <SunnyIcon v-if="isDark" />
+                    <MoonIcon v-else />
+                  </template>
+                </t-button>
+              </t-tooltip>
+              <t-tooltip :content="t('header.languageLabel')">
+                <t-button
+                  theme="default"
+                  variant="outline"
+                  class="app-locale-button"
+                  :aria-label="t('header.languageAria')"
+                  @click="toggleLocale"
+                >
+                  {{ locale === 'zh-CN' ? 'EN' : '中' }}
+                </t-button>
+              </t-tooltip>
+              <!-- 手动刷新：force=true —— 服务端跳过 TTL 缓存，并顺带刷新火山推理 -->
+              <t-button theme="primary" :loading="loading" @click="refresh(true)">
+                <template #icon><RefreshIcon /></template>
+                <span class="app-refresh-text">{{ t('common.refresh') }}</span>
               </t-button>
-            </t-tooltip>
-            <!-- 手动刷新：force=true —— 服务端跳过 TTL 缓存，并顺带刷新火山推理 -->
-            <t-button theme="primary" :loading="loading" @click="refresh(true)">
-              <template #icon><RefreshIcon /></template>
-              <span class="app-refresh-text">刷新</span>
+            </t-space>
+          </template>
+        </t-head-menu>
+      </t-header>
+
+      <main class="app-main">
+        <!-- 手机上导航只放得下「品牌 + 操作」，时间文案下移到内容区顶部
+             （同一份数据渲染两次：header 那份在窄屏被 CSS 隐藏，此份加了 aria-hidden） -->
+        <p class="app-status-compact" aria-hidden="true">
+          {{ t('header.updatedAt') }} {{ lastUpdatedText || t('common.noData') }} ·
+          {{ t('header.nextRefresh') }} {{ nextRefreshText || t('common.paused') }}
+        </p>
+        <!-- 全局失败聚合：N 个平台失败 + 一键重试（P0-5） -->
+        <t-alert v-if="failedProviders.length > 0" theme="error" class="global-failure-alert">
+          <template #message>
+            {{
+              t('failure.summary', {
+                count: failedProviders.length,
+                names: failedProviders.map((p) => p.name).join(locale === 'zh-CN' ? '、' : ', '),
+              })
+            }}
+          </template>
+          <template #operation>
+            <!-- 手动重试：force=true，让服务端绕过 TTL 缓存，别把缓存里的旧错误再拿回来 -->
+            <t-button size="small" variant="outline" theme="danger" @click="refresh(true)">
+              {{ t('common.retry') }}
             </t-button>
-          </t-space>
-        </template>
-      </t-head-menu>
-    </t-header>
-
-    <main class="app-main">
-      <!-- 手机上导航只放得下「品牌 + 操作」，时间文案下移到内容区顶部
-           （同一份数据渲染两次：header 那份在窄屏被 CSS 隐藏，此份加了 aria-hidden） -->
-      <p class="app-status-compact" aria-hidden="true">
-        更新于 {{ lastUpdatedText || '—' }} · 下次刷新 {{ nextRefreshText || '已暂停' }}
-      </p>
-      <!-- 全局失败聚合：N 个平台失败 + 一键重试（P0-5） -->
-      <t-alert v-if="failedProviders.length > 0" theme="error" class="global-failure-alert">
-        <template #message>
-          {{ failedProviders.length }} 个平台刷新失败（{{
-            failedProviders.map((p) => p.name).join('、')
-          }}），数据可能不是最新
-        </template>
-        <template #operation>
-          <!-- 手动重试：force=true，让服务端绕过 TTL 缓存，别把缓存里的旧错误再拿回来 -->
-          <t-button size="small" variant="outline" theme="danger" @click="refresh(true)">
-            重试
-          </t-button>
-        </template>
-      </t-alert>
-      <div v-show="activeTab === 'overview'" id="tab-panel-overview">
-        <OverviewTab @jump="jumpToAnchor" />
-      </div>
-      <div v-show="activeTab === 'subscription'">
-        <!-- 未配置密钥的平台整块不渲染；一张卡都没有时给一条中性说明，而不是满屏「未配置」 -->
-        <t-empty
-          v-if="subscriptionSections.length === 0"
-          description="未配置任何订阅平台密钥（火山 Agent Plan / 智谱 Coding Plan / Kimi / MiniMax / OpenCode Go …）"
-        />
-        <!-- 区块网格：同一行卡片强制等高、等宽（断点与原语见 assets/layout.css）。
-             顺序由 subscriptionSections 决定：Key 多的平台优先，同数按平台名首字母；
-             多 Key（≥2）的区块额外加 .grid-span-all 独占整行，让卡内 Key 并排；
-             --grid-card-cols 按 balancedGridColumns 均衡列数（一行最多 5 个） -->
-        <div v-else class="grid-sections">
-          <div
-            v-for="section in subscriptionSections"
-            :key="section.key"
-            :id="`anchor-${section.anchor}`"
-            :class="{ 'grid-span-all': shouldSpanFullRow(section.count) }"
-            :style="{ '--grid-card-cols': balancedGridColumns(section.count) }"
-          >
-            <component :is="section.component" v-bind="section.props" />
+          </template>
+        </t-alert>
+        <div v-show="activeTab === 'overview'" id="tab-panel-overview">
+          <OverviewTab @jump="jumpToAnchor" />
+        </div>
+        <div v-show="activeTab === 'subscription'">
+          <!-- 未配置密钥的平台整块不渲染；一张卡都没有时给一条中性说明，而不是满屏「未配置」 -->
+          <t-empty
+            v-if="subscriptionSections.length === 0"
+            :description="t('empty.subscription')"
+          />
+          <!-- 区块网格：同一行卡片强制等高、等宽（断点与原语见 assets/layout.css）。
+               顺序由 subscriptionSections 决定：Key 多的平台优先，同数按平台名首字母；
+               多 Key（≥2）的区块额外加 .grid-span-all 独占整行，让卡内 Key 并排；
+               --grid-card-cols 按 balancedGridColumns 均衡列数（一行最多 5 个） -->
+          <div v-else class="grid-sections">
+            <div
+              v-for="section in subscriptionSections"
+              :key="section.key"
+              :id="`anchor-${section.anchor}`"
+              :class="{ 'grid-span-all': shouldSpanFullRow(section.count) }"
+              :style="{ '--grid-card-cols': balancedGridColumns(section.count) }"
+            >
+              <component :is="section.component" v-bind="section.props" />
+            </div>
           </div>
         </div>
-      </div>
-      <div v-show="activeTab === 'balance'">
-        <t-empty
-          v-if="balanceSections.length === 0"
-          description="未配置任何余额平台密钥（DeepSeek / OpenRouter / New API / StepFun …）"
-        />
-        <div v-else class="grid-sections grid-sections--3">
-          <div
-            v-for="section in balanceSections"
-            :key="section.key"
-            :id="`anchor-${section.anchor}`"
-            :class="{ 'grid-span-all': shouldSpanFullRow(section.count) }"
-            :style="{ '--grid-card-cols': balancedGridColumns(section.count) }"
-          >
-            <component :is="section.component" v-bind="section.props" />
+        <div v-show="activeTab === 'balance'">
+          <t-empty v-if="balanceSections.length === 0" :description="t('empty.balance')" />
+          <div v-else class="grid-sections grid-sections--3">
+            <div
+              v-for="section in balanceSections"
+              :key="section.key"
+              :id="`anchor-${section.anchor}`"
+              :class="{ 'grid-span-all': shouldSpanFullRow(section.count) }"
+              :style="{ '--grid-card-cols': balancedGridColumns(section.count) }"
+            >
+              <component :is="section.component" v-bind="section.props" />
+            </div>
           </div>
         </div>
-      </div>
 
-      <footer class="app-footer">
-        <span>密钥仅保存在服务端环境变量中，页面不接触任何 Key。</span>
-        <span>
-          数据来源：DeepSeek · 火山方舟 · 智谱 · 阿里云 · 模力方舟 · 百度千帆 · OpenRouter ·
-          订阅套餐
-        </span>
-        <!-- 仓库地址是「有意公开」的信息，因此写死在模板里而非做成环境变量
-             （自建实例的部署者改的是站点名/Logo，不是源码出处）。
-             `rel` 不能省：少了 noreferrer，被打开的页面能通过 window.opener 反向操纵本站
-             （tabnabbing），而本站页面上带着余额读数。 -->
-        <span>
-          <a
-            href="https://github.com/KS-OTO/tracking-llm-plan-usage"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub 开源仓库（新窗口打开）"
-          >
-            GitHub 开源仓库 ↗
-          </a>
-        </span>
-      </footer>
-    </main>
+        <footer class="app-footer">
+          <span>{{ t('footer.keyNotice') }}</span>
+          <span>{{ t('footer.dataSources') }}</span>
+          <!-- 仓库地址是「有意公开」的信息，因此写死在模板里而非做成环境变量
+               （自建实例的部署者改的是站点名/Logo，不是源码出处）。
+               `rel` 不能省：少了 noreferrer，被打开的页面能通过 window.opener 反向操纵本站
+               （tabnabbing），而本站页面上带着余额读数。 -->
+          <span>
+            <a
+              href="https://github.com/KS-OTO/tracking-llm-plan-usage"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="t('footer.githubAria')"
+            >
+              {{ t('footer.githubText') }}
+            </a>
+          </span>
+        </footer>
+      </main>
 
-    <!-- 另一套 Logo 的预热占位：不参与布局，只为在切主题前把图放进缓存（见 inactiveLogoUrl） -->
-    <img
-      v-if="inactiveLogoUrl"
-      class="logo-preload"
-      :src="inactiveLogoUrl"
-      alt=""
-      aria-hidden="true"
-    />
-    <t-back-top />
-  </t-layout>
+      <!-- 另一套 Logo 的预热占位：不参与布局，只为在切主题前把图放进缓存（见 inactiveLogoUrl） -->
+      <img
+        v-if="inactiveLogoUrl"
+        class="logo-preload"
+        :src="inactiveLogoUrl"
+        alt=""
+        aria-hidden="true"
+      />
+      <t-back-top />
+    </t-layout>
+  </t-config-provider>
 </template>
 
 <style scoped>

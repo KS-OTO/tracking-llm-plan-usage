@@ -8,6 +8,7 @@
  * 现在标题格式与空态文案只在这里定义一次。
  */
 import { computed } from 'vue'
+import { tr } from '../../i18n/text'
 
 const props = defineProps<{
   /** 分节名（bare 名词，不要自己带计数 —— 计数由 `rows` 渲染）。 */
@@ -26,8 +27,9 @@ const heading = computed(() => {
   if (!props.title) {
     return ''
   }
+  const title = tr(props.title)
   const count = props.rows
-  return count !== undefined && count > 0 ? `${props.title}（${count}）` : props.title
+  return count !== undefined && count > 0 ? `${title}（${count}）` : title
 })
 
 const isEmpty = computed(() => props.rows !== undefined && props.rows === 0)
@@ -35,9 +37,9 @@ const isEmpty = computed(() => props.rows !== undefined && props.rows === 0)
 
 <template>
   <section class="detail-section">
-    <t-divider v-if="heading" align="left">{{ heading }}</t-divider>
+    <t-divider v-if="heading" align="left">{{ tr(heading) }}</t-divider>
     <slot v-if="!isEmpty" />
-    <t-empty v-else :description="emptyText ?? `没有${title ?? '数据'}`" />
+    <t-empty v-else :description="emptyText ? tr(emptyText) : tr(`没有${tr(title ?? '数据')}`)" />
   </section>
 </template>
 

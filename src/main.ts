@@ -6,6 +6,7 @@ import './assets/layout.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
+import { i18n } from './i18n'
 import { TDesignComponents } from './tdesign'
 // 品牌主题层：覆盖 TDesign 的 `--td-*` 设计变量。
 //
@@ -16,6 +17,7 @@ import './assets/theme.css'
 
 const app = createApp(App)
 app.use(createPinia())
+app.use(i18n)
 // 只注册用到的组件（见 src/tdesign.ts）：整库默认导出不可摇树，实测多 287 KB gzip
 app.use(TDesignComponents)
 

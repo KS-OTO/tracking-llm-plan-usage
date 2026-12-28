@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * DeepSeek 余额。
  *
@@ -27,13 +31,13 @@ const cards = computed(() => cardsOf(props.data?.accounts, toDeepSeekDetail))
 
 <template>
   <AccountSection
-    title="DeepSeek 余额"
-    :subtitle="`账号 ${cards.length}`"
+    :title="t('providers.deepseekBalance')"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 DEEPSEEK_API_KEY"
+    :empty-text="t('empty.notConfiguredEnv', { vars: 'DEEPSEEK_API_KEY' })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 阿里云百炼 Token 资源包（费用中心 BSS）。
  *
@@ -26,13 +30,13 @@ const cards = computed(() => cardsOf(props.data?.accounts, toAliyunDetail))
 
 <template>
   <AccountSection
-    title="阿里云百炼 资源包"
-    :subtitle="`账号 ${cards.length}`"
+    :title="t('providers.aliyunPacks')"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 ALIYUN_ACCESS_KEY_ID / ALIYUN_SECRET_KEY"
+    :empty-text="t('empty.notConfiguredEnv', { vars: 'ALIYUN_ACCESS_KEY_ID / ALIYUN_SECRET_KEY' })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />

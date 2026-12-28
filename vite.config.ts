@@ -207,6 +207,12 @@ export default defineConfig({
     ignorePatterns: [],
   },
   plugins: lazyPlugins(() => [apiMiddleware(), vue(), vueDevTools()]),
+  // vue-i18n 裁剪：关掉 full install 与 legacy API，只保留 Composition API；
+  // 消息编译器必须保留，否则 `{name}` 插值在运行时不会展开（runtime-only 构建直接返回原文）。
+  define: {
+    __VUE_I18N_FULL_INSTALL__: false,
+    __VUE_I18N_LEGACY_API__: false,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

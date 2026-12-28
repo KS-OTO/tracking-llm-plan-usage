@@ -22,6 +22,7 @@ import type {
 import { toAccountCard } from './types'
 import { currencySymbol, EMPTY_VALUE, formatCurrency } from './format'
 import { formatDateTime, formatReset } from './utils'
+import { t } from './i18n'
 
 /** 字段值缺失时的统一占位（空串、null、undefined 都算缺失）。 */
 export function fieldText(value: string | number | null | undefined): string {
@@ -56,7 +57,7 @@ export function flag(label: string, value: boolean | null | undefined): Field {
   if (value === null || value === undefined) {
     return field(label, null)
   }
-  return field(label, value ? '是' : '否')
+  return field(label, value ? t('common.yes') : t('common.no'))
 }
 
 /**
@@ -66,12 +67,15 @@ export function flag(label: string, value: boolean | null | undefined): Field {
  * 是三种不同的东西；平台自己的叫法放 `meta` 里保留。
  */
 export function identityFields(account: AccountIdentity): Field[] {
-  return [field('别名', account.label || '未配置'), field('Key', account.keyHint)]
+  return [
+    field(t('common.alias'), account.label || t('common.notConfigured')),
+    field('Key', account.keyHint),
+  ]
 }
 
 /** 追加「站点」等身份项（自托管平台的主身份其实是站点域名）。 */
 export function withSite(identity: Field[], site: string | null | undefined): Field[] {
-  return site ? [...identity, field('站点', site)] : identity
+  return site ? [...identity, field(t('common.site'), site)] : identity
 }
 
 /** 金额读数（2 位截断；`unit` 由币种代码推出符号）。 */

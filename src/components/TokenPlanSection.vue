@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 阿里云百炼 Token Plan。
  *
@@ -30,13 +34,13 @@ const cards = computed(() => cardsOf(props.data?.accounts, toTokenPlanDetail))
 
 <template>
   <AccountSection
-    title="阿里云百炼 Token Plan"
-    :subtitle="`账号 ${cards.length}`"
+    :title="t('providers.tokenPlan')"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 ALIYUN_ACCESS_KEY_ID / ALIYUN_SECRET_KEY 或 ALIYUN_TOKENPLAN_COOKIE"
+    :empty-text="t('empty.notConfiguredEnv', { vars: t('empty.aliyunTokenPlanVars') })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 
 import { accountTitle, isFailedAccount, sliceData } from '../types'
@@ -8,6 +9,9 @@ import { modelDocsUrl } from '../modelDocs'
 import { useDashboardStore } from '../stores/dashboard'
 import { formatCount, formatCurrency, formatTokens } from '../format'
 import { formatClock, formatReset, providerSlug, sortPlatformSections } from '../utils'
+import { tr } from '../i18n/text'
+
+const { t, locale } = useI18n()
 
 const emit = defineEmits<{
   /** 跳转到指定平台卡片：切 Tab + 滚动到锚点。 */
@@ -41,6 +45,7 @@ const {
 
 /** 窗口健康档位：与 utils.progressStatus 同阈值（≥90 error / ≥70 warning）。 */
 interface WindowAlert {
+  providerKey: string
   platform: string
   account: string
   window: string
@@ -54,14 +59,14 @@ function shortWindow(window: string): string {
     return '5h'
   }
   if (window === 'weekly') {
-    return '周'
+    return t('overview.shortWeekly')
   }
   if (window === 'monthly') {
-    return '月'
+    return t('overview.shortMonthly')
   }
   // 火山的 AFPDaily 是「模型日额度」（仅图片/视频/语音与 Harness 计入），见 utils 的同名说明
   if (window === 'daily') {
-    return '日额度'
+    return t('overview.shortDaily')
   }
   return window
 }
@@ -77,22 +82,24 @@ const alerts = computed<WindowAlert[]>(() => {
       const percent = quota > 0 ? Math.min(100, (window.used / quota) * 100) : 0
       if (percent >= 70) {
         list.push({
-          platform: '火山方舟',
+          providerKey: 'volc',
+          platform: t('providers.volc'),
           account: accountTitle(account),
           window: shortWindow(window.window),
           percent,
-          resetText: formatReset(window.resetTime),
+          resetText: tr(formatReset(window.resetTime)),
         })
       }
     }
     for (const window of account.codingPlan?.windows ?? []) {
       if (window.percent >= 70) {
         list.push({
-          platform: '火山 Coding',
+          providerKey: 'volc',
+          platform: t('providers.volcCodingShort'),
           account: accountTitle(account),
           window: window.level,
           percent: window.percent,
-          resetText: formatReset(window.resetTime),
+          resetText: tr(formatReset(window.resetTime)),
         })
       }
     }
@@ -104,11 +111,12 @@ const alerts = computed<WindowAlert[]>(() => {
     for (const window of sliceData(account.codingPlan)?.windows ?? []) {
       if (window.percentage >= 70) {
         list.push({
-          platform: '智谱',
+          providerKey: 'zhipu',
+          platform: t('providers.zhipu'),
           account: accountTitle(account),
           window: shortWindow(window.window),
           percent: window.percentage,
-          resetText: formatReset(window.nextResetTime),
+          resetText: tr(formatReset(window.nextResetTime)),
         })
       }
     }
@@ -122,11 +130,12 @@ const alerts = computed<WindowAlert[]>(() => {
       for (const window of account.windows) {
         if (window.percent >= 70) {
           list.push({
+            providerKey: providerSlug(group.provider),
             platform: group.provider,
             account: accountTitle(account),
             window: shortWindow(window.window),
             percent: window.percent,
-            resetText: formatReset(window.resetTime),
+            resetText: tr(formatReset(window.resetTime)),
           })
         }
       }
@@ -161,10 +170,10 @@ const earliestReset = computed(() => {
       if (window.window === 'daily') {
         continue
       }
-      consider('火山方舟', name, window.window, window.resetTime)
+      consider(t('providers.volc'), name, window.window, window.resetTime)
     }
     for (const window of account.codingPlan?.windows ?? []) {
-      consider('火山 Coding', name, window.level, window.resetTime)
+      consider(t('providers.volcCodingShort'), name, window.level, window.resetTime)
     }
   }
   for (const account of zhipu.value.data?.accounts ?? []) {
@@ -172,7 +181,7 @@ const earliestReset = computed(() => {
       continue
     }
     for (const window of sliceData(account.codingPlan)?.windows ?? []) {
-      consider('智谱', accountTitle(account), window.window, window.nextResetTime)
+      consider(t('providers.zhipu'), accountTitle(account), window.window, window.nextResetTime)
     }
   }
   for (const group of plans.value.data?.plans ?? []) {
@@ -191,6 +200,8 @@ const earliestReset = computed(() => {
 /** 各平台汇总数值（导航卡上的关键数字）。 */
 interface PlatformSummary {
   key: string
+  /** 稳定 ASCII 标识：排序与文档链接不走展示名，中英切换顺序恒定。 */
+  sortKey?: string
   name: string
   tab: string
   anchor: string
@@ -208,9 +219,13 @@ const summaries = computed<PlatformSummary[]>(() => {
 
   /** 平台出卡：失败时显示「查询失败」而非整卡消失（P0-4：失败平台静默蒸发）。 */
   function push(entry: PlatformSummary, failed: boolean): void {
-    const withLink = { ...entry, modelsUrl: modelDocsUrl(entry.name) }
+    const withLink = {
+      ...entry,
+      sortKey: entry.key,
+      modelsUrl: modelDocsUrl(entry.name, entry.key),
+    }
     if (failed) {
-      out.push({ ...withLink, primary: '查询失败', danger: true })
+      out.push({ ...withLink, primary: t('common.queryFailed'), danger: true })
     } else {
       out.push(withLink)
     }
@@ -234,12 +249,12 @@ const summaries = computed<PlatformSummary[]>(() => {
     push(
       {
         key: 'volc',
-        name: '火山方舟',
+        name: t('providers.volc'),
         tab: 'subscription',
         anchor: 'volc-plan',
         count: volcAll.length,
-        primary: `最紧窗口 ${formatCount(worstPercent)}%`,
-        secondary: worstReset > 0 ? formatReset(worstReset) : undefined,
+        primary: t('overview.worstWindow', { percent: formatCount(worstPercent) }),
+        secondary: worstReset > 0 ? tr(formatReset(worstReset)) : undefined,
         danger: worstPercent >= 90,
       },
       volcAccounts.length === 0,
@@ -264,12 +279,12 @@ const summaries = computed<PlatformSummary[]>(() => {
     push(
       {
         key: 'zhipu',
-        name: '智谱 GLM',
+        name: t('providers.zhipuPlan'),
         tab: 'subscription',
         anchor: 'zhipu',
         count: zhipuPlanAll.length,
         primary: `${level} · ${formatCount(worstPercent)}%`,
-        secondary: `${zhipuPlanAll.length} 账号`,
+        secondary: t('common.accounts', { count: zhipuPlanAll.length }),
         danger: worstPercent >= 90,
       },
       zhipuPlanAccounts.length === 0,
@@ -284,12 +299,12 @@ const summaries = computed<PlatformSummary[]>(() => {
     push(
       {
         key: 'zhipu-balance',
-        name: '智谱 GLM',
+        name: t('providers.zhipuPlan'),
         tab: 'balance',
         anchor: 'zhipu-balance',
         count: zhipuAll.length,
         primary: hasBalance ? formatCurrency(available, 'CNY') : '—',
-        secondary: `${zhipuAccounts.length} 账号`,
+        secondary: t('common.accounts', { count: zhipuAccounts.length }),
       },
       zhipuAccounts.length === 0,
     )
@@ -310,12 +325,14 @@ const summaries = computed<PlatformSummary[]>(() => {
     push(
       {
         key: 'tokenplan',
-        name: '阿里 Token Plan',
+        name: t('providers.aliyunTokenPlan'),
         tab: 'subscription',
         anchor: 'tokenplan',
         count: tpAll.length,
-        primary: `${seats} 座席`,
-        secondary: `剩 ${remaining >= 1e6 ? formatTokens(remaining) : formatCount(remaining)} CREDITS`,
+        primary: t('overview.seats', { count: seats }),
+        secondary: t('overview.remainingCredits', {
+          amount: remaining >= 1e6 ? formatTokens(remaining) : formatCount(remaining),
+        }),
       },
       tpAccounts.length === 0,
     )
@@ -337,7 +354,7 @@ const summaries = computed<PlatformSummary[]>(() => {
         anchor: 'deepseek',
         count: dsAll.length,
         primary: formatCurrency(total, 'CNY'),
-        secondary: `${dsAccounts.length} 账号`,
+        secondary: t('common.accounts', { count: dsAccounts.length }),
       },
       dsAccounts.length === 0,
     )
@@ -357,12 +374,15 @@ const summaries = computed<PlatformSummary[]>(() => {
     push(
       {
         key: 'gitee',
-        name: '模力方舟',
+        name: t('providers.gitee'),
         tab: 'balance',
         anchor: 'gitee',
         count: giteeAll.length,
         primary: formatCurrency(balance, 'CNY'),
-        secondary: voucher > 0 ? `代金券 ${formatCurrency(voucher, 'CNY')}` : undefined,
+        secondary:
+          voucher > 0
+            ? t('overview.voucher', { amount: formatCurrency(voucher, 'CNY') })
+            : undefined,
       },
       giteeAccounts.length === 0,
     )
@@ -376,12 +396,12 @@ const summaries = computed<PlatformSummary[]>(() => {
     push(
       {
         key: 'aliyun',
-        name: '阿里资源包',
+        name: t('providers.aliyunPacksShort'),
         tab: 'balance',
         anchor: 'aliyun',
         count: aliyunAll.length,
-        primary: `${packages} 个包`,
-        secondary: `${aliyunAccounts.length} 账号`,
+        primary: t('overview.packages', { count: packages }),
+        secondary: t('common.accounts', { count: aliyunAccounts.length }),
       },
       aliyunAccounts.length === 0,
     )
@@ -396,12 +416,18 @@ const summaries = computed<PlatformSummary[]>(() => {
     push(
       {
         key: 'baidu',
-        name: '百度千帆',
+        name: t('providers.baidu'),
         tab: 'balance',
         anchor: 'baidu',
         count: baiduAll.length,
-        primary: tokens > 0 ? `7 天 ${formatTokens(tokens)}` : `${pkgs} 量包`,
-        secondary: baiduAccounts.length > 1 ? `${baiduAccounts.length} 账号` : undefined,
+        primary:
+          tokens > 0
+            ? t('overview.sevenDayTokens', { tokens: formatTokens(tokens) })
+            : t('overview.tokenPacks', { count: pkgs }),
+        secondary:
+          baiduAccounts.length > 1
+            ? t('common.accounts', { count: baiduAccounts.length })
+            : undefined,
       },
       baiduAccounts.length === 0,
     )
@@ -423,12 +449,14 @@ const summaries = computed<PlatformSummary[]>(() => {
         primary: formatCurrency(balance, 'USD'),
         secondary:
           withLimit.length > 0
-            ? `限额剩 ${formatCurrency(
-                withLimit.reduce((s, a) => s + (a.limitRemaining ?? 0), 0),
-                'USD',
-              )}`
+            ? t('overview.limitRemaining', {
+                amount: formatCurrency(
+                  withLimit.reduce((s, a) => s + (a.limitRemaining ?? 0), 0),
+                  'USD',
+                ),
+              })
             : orAccounts[0]?.isFreeTier
-              ? '免费层'
+              ? t('detail.freeTier')
               : undefined,
         danger: withLimit.some((a) => (a.limitRemaining ?? 0) <= 1),
       },
@@ -454,8 +482,8 @@ const summaries = computed<PlatformSummary[]>(() => {
         tab: 'subscription',
         anchor: `plans-${slug}`,
         count: group.accounts.length,
-        primary: `最紧窗口 ${formatCount(worstPercent)}%`,
-        secondary: `${group.accounts.length} 账号`,
+        primary: t('overview.worstWindow', { percent: formatCount(worstPercent) }),
+        secondary: t('common.accounts', { count: group.accounts.length }),
         danger: worstPercent >= 90,
       },
       accounts.length === 0,
@@ -478,33 +506,33 @@ const isEmpty = computed(
 /** 窗口名中文标签（最近重置行）。 */
 function describeWindow(window: string): string {
   if (window === 'fiveHour') {
-    return '5 小时窗口'
+    return t('overview.window5h')
   }
   if (window === 'weekly') {
-    return '每周'
+    return t('overview.windowWeekly')
   }
   if (window === 'monthly') {
-    return '30 天窗口'
+    return t('overview.windowMonthly')
   }
   if (window === 'daily') {
-    return '模型日额度'
+    return t('overview.windowDaily')
   }
   return window
 }
 
 /** 订阅套餐的已配置平台名（预警行跳转时用来判断「这条预警属于哪张卡」）。 */
 const plansProviders = computed(
-  () => new Set((plans.value.data?.plans ?? []).map((group) => group.provider)),
+  () => new Set((plans.value.data?.plans ?? []).map((group) => providerSlug(group.provider))),
 )
 
 /** 预警行跳转：智谱 → zhipu 锚点；订阅套餐 → 该平台自己的卡；其余 → 火山 Agent Plan。 */
-function jumpFromAlert(alert: { platform: string }): void {
-  if (alert.platform.includes('智谱')) {
+function jumpFromAlert(alert: { providerKey: string }): void {
+  if (alert.providerKey === 'zhipu') {
     emit('jump', 'subscription', 'zhipu')
     return
   }
-  if (plansProviders.value.has(alert.platform)) {
-    emit('jump', 'subscription', `plans-${providerSlug(alert.platform)}`)
+  if (plansProviders.value.has(alert.providerKey)) {
+    emit('jump', 'subscription', `plans-${alert.providerKey}`)
     return
   }
   emit('jump', 'subscription', 'volc-plan')
@@ -521,22 +549,26 @@ function jump(tab: string, anchor: string): void {
     <t-alert
       v-if="incompleteVars.length > 0"
       theme="warning"
-      title="检测到不完整的凭据配置"
-      :message="`以下变量缺少配对项，对应平台不会启用：${incompleteVars.join('、')}（请补齐后重启服务）`"
+      title="t('overview.incompleteTitle')"
+      :message="
+        t('overview.incompleteMessage', {
+          vars: incompleteVars.join(locale === 'zh-CN' ? '、' : ', '),
+        })
+      "
     />
     <div class="grid-sections grid-sections--3">
       <!-- 预警汇总 -->
       <div>
-        <t-card title="额度预警" header-bordered size="small">
+        <t-card :title="t('overview.alertsTitle')" header-bordered size="small">
           <template #actions>
             <t-space size="small">
               <t-tag v-if="criticalCount > 0" theme="danger" variant="light">
-                {{ criticalCount }} 个 ≥90%
+                {{ t('overview.criticalTag', { count: criticalCount }) }}
               </t-tag>
               <t-tag v-else-if="warningCount > 0" theme="warning" variant="light">
-                {{ warningCount }} 个 ≥70%
+                {{ t('overview.warningTag', { count: warningCount }) }}
               </t-tag>
-              <t-tag v-else theme="success" variant="light">全部健康</t-tag>
+              <t-tag v-else theme="success" variant="light">{{ t('overview.allHealthy') }}</t-tag>
             </t-space>
           </template>
           <t-skeleton
@@ -572,54 +604,58 @@ function jump(tab: string, anchor: string): void {
               </t-list-item>
             </t-list>
             <div v-if="alerts.length > 8" class="muted">
-              还有 {{ alerts.length - 8 }} 项预警未展示
+              {{ t('overview.moreAlerts', { count: alerts.length - 8 }) }}
             </div>
-            <t-empty v-if="alerts.length === 0" description="无 ≥70% 的额度窗口" />
+            <t-empty v-if="alerts.length === 0" :description="t('overview.noAlerts')" />
           </template>
         </t-card>
       </div>
 
       <!-- 最早重置 + 更新时间 -->
       <div>
-        <t-card title="最近重置" header-bordered size="small">
-          <t-empty v-if="!earliestReset" description="无重置窗口" />
+        <t-card :title="t('overview.nextResetTitle')" header-bordered size="small">
+          <t-empty v-if="!earliestReset" :description="t('overview.noResetWindow')" />
           <template v-else>
             <t-statistic
-              title="最近一次窗口重置"
+              :title="t('overview.lastWindowReset')"
               :value="earliestReset.resetTime"
-              :format="() => formatReset(earliestReset?.resetTime ?? 0)"
+              :format="() => tr(formatReset(earliestReset?.resetTime ?? 0))"
             />
             <div class="muted reset-meta">
               {{ earliestReset.platform }} · {{ earliestReset.account }} ·
-              {{ describeWindow(earliestReset.window) }}
+              {{ tr(describeWindow(earliestReset.window)) }}
             </div>
           </template>
           <template #footer>
-            <span class="muted">数据更新于 {{ updatedText || '—' }}</span>
+            <span class="muted">{{ t('overview.updatedAt', { time: updatedText || '—' }) }}</span>
           </template>
         </t-card>
       </div>
 
       <!-- 快速统计 -->
       <div>
-        <t-card title="平台总览" header-bordered size="small">
-          <t-empty v-if="summaries.length === 0 && !loading" description="未配置任何平台密钥" />
+        <t-card :title="t('overview.platformTotalsTitle')" header-bordered size="small">
+          <t-empty v-if="summaries.length === 0 && !loading" :description="t('empty.all')" />
           <div v-else class="grid-metrics">
-            <t-statistic title="已配置平台" :value="summaries.length" :decimal-places="0" />
             <t-statistic
-              title="紧急 (≥90%)"
+              :title="t('overview.configuredPlatforms')"
+              :value="summaries.length"
+              :decimal-places="0"
+            />
+            <t-statistic
+              :title="t('overview.urgent')"
               :value="criticalCount"
               :color="criticalCount > 0 ? 'red' : undefined"
               :decimal-places="0"
             />
-            <t-statistic title="注意 (≥70%)" :value="warningCount" :decimal-places="0" />
+            <t-statistic :title="t('overview.caution')" :value="warningCount" :decimal-places="0" />
           </div>
         </t-card>
       </div>
     </div>
 
     <!-- 平台导航卡：点击直达对应区块 -->
-    <t-divider align="left">平台导航（点击直达）</t-divider>
+    <t-divider align="left">{{ t('overview.navDivider') }}</t-divider>
     <div class="grid-cards grid-cards--tight grid-cards--stretch">
       <div v-for="item in summaries" :key="item.key">
         <t-card
@@ -628,7 +664,7 @@ function jump(tab: string, anchor: string): void {
           class="nav-card"
           role="button"
           tabindex="0"
-          :aria-label="`跳转到 ${item.name}`"
+          :aria-label="t('overview.jumpAria', { name: item.name })"
           @click="jump(item.tab, item.anchor)"
           @keydown.enter="jump(item.tab, item.anchor)"
         >
@@ -642,11 +678,11 @@ function jump(tab: string, anchor: string): void {
               :href="item.modelsUrl"
               target="_blank"
               rel="noopener noreferrer"
-              :aria-label="`${item.name} 可用模型文档（新窗口打开）`"
+              :aria-label="t('common.modelsAria', { name: item.name })"
               @click.stop
               @keydown.enter.stop
             >
-              可用模型 ↗
+              {{ t('common.modelsLink') }}
             </a>
           </div>
           <div class="nav-primary" :class="{ 'text-danger': item.danger }">{{ item.primary }}</div>
@@ -655,10 +691,7 @@ function jump(tab: string, anchor: string): void {
       </div>
     </div>
 
-    <t-empty
-      v-if="isEmpty"
-      description="未配置任何平台密钥：复制 .env.example 为 .env 填入 Key 后重启服务"
-    />
+    <t-empty v-if="isEmpty" :description="t('overview.emptyHint')" />
   </div>
 </template>
 

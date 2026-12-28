@@ -10,6 +10,7 @@
  */
 import type { LinkField } from './types'
 import { link } from './detail'
+import { t } from './i18n'
 
 const CONSOLE_URLS: Record<string, string> = {
   DeepSeek: 'https://platform.deepseek.com/usage',
@@ -35,5 +36,5 @@ const CONSOLE_URLS: Record<string, string> = {
 /** 详情弹窗标题行的「控制台」外链；没有地址时返回空数组（保持 `links` 恒为数组）。 */
 export function consoleLinks(provider: string, url?: string | null): LinkField[] {
   const target = url?.trim() || CONSOLE_URLS[provider]
-  return target ? [link('控制台', target, 'console')] : []
+  return target ? [link(t('common.console'), target, 'console')] : []
 }

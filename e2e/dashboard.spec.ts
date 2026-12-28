@@ -578,3 +578,91 @@ test.describe('dashboard smoke', () => {
     await expect(backTop).toBeHidden({ timeout: 10_000 })
   })
 })
+
+/**
+ * 英文关键路径：浏览器 locale=en-US 时自动进入英语，切换按钮与持久化正常，
+ * 且壳层 / 空态 / 平台名均不含残留中文。
+ */
+test.describe('english locale', () => {
+  test.use({ locale: 'en-US' })
+
+  test('auto-detects en-US, renders English shell, and toggles back to zh-CN', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+    await expect(page.locator('.t-menu__item', { hasText: 'Overview' })).toBeVisible()
+    await expect(page.locator('.t-menu__item', { hasText: 'Plans' })).toBeVisible()
+    await expect(page.locator('.t-menu__item', { hasText: 'Balances' })).toBeVisible()
+    await expect(page.getByText('No provider keys configured').first()).toBeVisible()
+
+    await page.locator('.app-locale-button').click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+    await expect(page.locator('.t-menu__item', { hasText: '总览' })).toBeVisible()
+    const stored = await page.evaluate(() => localStorage.getItem('llm-usage-locale'))
+    expect(stored).toBe('zh-CN')
+
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+  })
+
+  test('configured sections render English titles and empty hints', async ({ page }) => {
+    await mockConfiguredSections(page)
+    await page.goto('/')
+    await page.locator('.t-menu__item', { hasText: 'Plans' }).click()
+    await expect(page.getByText('Volcano Ark Agent Plan').first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('Alibaba Cloud Token Plan').first()).toBeVisible()
+    await page.locator('.t-menu__item', { hasText: 'Balances' }).click()
+    await expect(page.getByText('DeepSeek Balance').first()).toBeVisible()
+    await expect(page.getByText('Alibaba Cloud Resource Packs').first()).toBeVisible()
+  })
+})
+
+/**
+ * 真实读数下的英文弹窗验收：适配器中英混排（详情/额度窗口/读数/币种拆分/
+ * 倒计时/表格单元格）曾多次漏译，这里用最小可得的 DeepSeek 读数把整条渲染链路锁住。
+ */
+test.describe('english locale detail dialog', () => {
+  test.use({ locale: 'en-US' })
+
+  test('renders detail dialog without app-generated Chinese', async ({ page }) => {
+    await page.route('**/api/status*', (route) =>
+      route.fulfill({
+        json: { providers: { deepseek: { configured: true, count: 1 } }, now: Date.now() },
+      }),
+    )
+    await page.route('**/api/volc/inference-usage*', (route) =>
+      route.fulfill({ json: { accounts: [] } }),
+    )
+    await page.route('**/api/usage*', (route) =>
+      route.fulfill({
+        json: {
+          providers: {
+            deepseek: {
+              data: {
+                accounts: [
+                  {
+                    keyHint: 'sk-0****cdef',
+                    label: 'Main',
+                    isAvailable: true,
+                    balances: [{ currency: 'CNY', total: 110, granted: 10, toppedUp: 100 }],
+                  },
+                ],
+              },
+            },
+          },
+          fetchedAt: Date.now(),
+        },
+      }),
+    )
+    await page.goto('/')
+    await page.locator('.t-menu__item', { hasText: 'Balances' }).click()
+    await expect(page.getByText('DeepSeek Balance').first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.detail-trigger').first()).toHaveText('Details')
+    await page.locator('.detail-trigger').first().click()
+    const dialog = page.locator('.t-dialog')
+    await expect(dialog).toBeVisible()
+    const text = await dialog.innerText()
+    expect(text).not.toMatch(/[一-鿿]/)
+    expect(text).toContain('CNY top-up')
+    expect(text).toContain('CNY bonus')
+  })
+})

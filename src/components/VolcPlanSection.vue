@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 火山方舟 Agent Plan。
  *
@@ -62,13 +66,13 @@ const cards = computed(() =>
 
 <template>
   <AccountSection
-    title="火山方舟 Agent Plan"
-    :subtitle="`账号 ${cards.length}`"
+    :title="t('providers.volcAgent')"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 VOLC_ACCESS_KEY_ID / VOLC_SECRET_KEY"
+    :empty-text="t('empty.notConfiguredEnv', { vars: 'VOLC_ACCESS_KEY_ID / VOLC_SECRET_KEY' })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />

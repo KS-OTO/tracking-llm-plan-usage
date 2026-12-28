@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 通用余额区块（StepFun / SiliconFlow / Novita AI / Sub2API）。
  *
@@ -30,12 +34,12 @@ const cards = computed(() => cardsOf(props.data?.accounts, toBalanceDetail))
 <template>
   <AccountSection
     :title="title"
-    :subtitle="`账号 ${cards.length}`"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    :empty-text="`未配置 ${envHint}`"
+    :empty-text="t('empty.notConfiguredEnv', { vars: envHint })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />

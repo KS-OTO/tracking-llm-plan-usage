@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 智谱 GLM。
  *
@@ -50,13 +54,13 @@ const cards = computed(() =>
 
 <template>
   <AccountSection
-    :title="variant === 'balance' ? '智谱 GLM 余额' : '智谱 GLM Coding Plan'"
-    :subtitle="`账号 ${cards.length}`"
+    :title="t(variant === 'balance' ? 'providers.zhipuBalance' : 'providers.zhipuCoding')"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 ZHIPU_API_KEY"
+    :empty-text="t('empty.notConfiguredEnv', { vars: 'ZHIPU_API_KEY' })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />

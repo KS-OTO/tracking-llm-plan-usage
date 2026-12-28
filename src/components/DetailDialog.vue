@@ -8,6 +8,7 @@
  * 注意 TDesign Dialog 会 teleport 到 `attach`（默认 body），弹窗内容不在卡片内。
  */
 import { ref } from 'vue'
+import { tr } from '../i18n/text'
 
 defineProps<{
   /** 弹窗标题：账号别名优先（无别名时为 Key 掩码）。 */
@@ -29,7 +30,7 @@ const visible = ref(false)
     theme="primary"
     @click="visible = true"
   >
-    详情
+    {{ tr('详情') }}
   </t-button>
   <!-- 桌面宽度意图由 width 给出；窄屏宽度兜底与高度封顶统一在 assets/layout.css。
        placement 必须显式给 center：TDesign 默认 'top' 会把弹窗顶边钉在视口 20% 处
@@ -54,11 +55,11 @@ const visible = ref(false)
           target="_blank"
           rel="noopener noreferrer"
         >
-          控制台 ↗
+          {{ tr('控制台') }} ↗
         </a>
       </div>
     </template>
-    <div v-if="subtitle" class="muted detail-subtitle">Key {{ subtitle }}</div>
+    <div v-if="subtitle" class="muted detail-subtitle">{{ tr('Key') }} {{ subtitle }}</div>
     <slot />
   </t-dialog>
 </template>

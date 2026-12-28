@@ -43,6 +43,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:5173',
+    // 语言按浏览器探测；现有中文断言锁定 zh-CN，英文路径用 test.use({ locale: 'en-US' }) 覆盖
+    locale: 'zh-CN',
     trace: 'off',
   },
   webServer: {

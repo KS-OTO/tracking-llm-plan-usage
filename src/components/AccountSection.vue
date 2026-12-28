@@ -9,8 +9,11 @@
  * 一路传导到卡内的账号卡与窗口块，不再出现卡内子卡片参差。
  */
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import { modelDocsUrl } from '../modelDocs'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   title: string
@@ -47,9 +50,9 @@ const modelsLink = computed(() => props.modelsUrl ?? modelDocsUrl(props.title))
           :href="modelsLink"
           target="_blank"
           rel="noopener noreferrer"
-          :aria-label="`${title} 可用模型文档（新窗口打开）`"
+          :aria-label="t('common.modelsAria', { name: title })"
         >
-          可用模型 ↗
+          {{ t('common.modelsLink') }}
         </a>
       </span>
     </template>
@@ -62,12 +65,12 @@ const modelsLink = computed(() => props.modelsUrl ?? modelDocsUrl(props.title))
       <t-alert theme="error" :message="error" :max-line="5" />
     </template>
     <template v-else-if="notConfigured">
-      <t-empty :description="emptyText ?? '未配置密钥'" />
+      <t-empty :description="emptyText ?? t('empty.notConfiguredKey')" />
     </template>
     <template v-else>
       <!-- 刷新失败但仍有历史数据：错误横幅置顶，保留内容不闪断 -->
       <t-alert v-if="error" theme="error" :message="error" :max-line="5" />
-      <t-empty v-if="empty" :description="emptyText ?? '暂无数据'" />
+      <t-empty v-if="empty" :description="emptyText ?? t('empty.noData')" />
       <slot v-else />
     </template>
   </t-card>

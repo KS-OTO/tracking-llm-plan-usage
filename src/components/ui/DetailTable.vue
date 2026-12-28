@@ -14,6 +14,8 @@ import { computed } from 'vue'
 import type { DataTable } from '../../types'
 import { metricGridClass, statusTheme } from '../../utils'
 
+import { tr } from '../../i18n/text'
+
 import DetailSection from './DetailSection.vue'
 import MetricTile from './MetricTile.vue'
 
@@ -22,30 +24,36 @@ const props = defineProps<{ table: DataTable }>()
 const columns = computed(() =>
   props.table.columns.map((column) => ({
     colKey: column.key,
-    title: column.label,
+    title: tr(column.label),
     align: column.align ?? 'left',
     cell: column.key,
   })),
 )
 
-/** 状态列（渲染成标签）的键；其余列走 TDesign 的默认单元格。 */
+/** 状态列（渲染成标签）的键；其余列走tr()翻译后的默认单元格。 */
 const statusKeys = computed(() =>
   props.table.columns.filter((column) => column.kind === 'status').map((column) => column.key),
+)
+const normalKeys = computed(() =>
+  props.table.columns.filter((column) => column.kind !== 'status').map((column) => column.key),
 )
 
 const summary = computed(() => props.table.summary ?? [])
 </script>
 
 <template>
-  <DetailSection :title="table.title" :rows="table.rows.length" :empty-text="table.emptyText">
+  <DetailSection :title="tr(table.title)" :rows="table.rows.length" :empty-text="table.emptyText">
     <div v-if="summary.length > 0" :class="metricGridClass(summary.length)">
       <MetricTile v-for="metric in summary" :key="metric.key" :metric="metric" />
     </div>
     <t-table :data="table.rows" :columns="columns" row-key="_key" max-height="360" size="small">
       <template v-for="key in statusKeys" :key="key" #[key]="{ row }">
         <t-tag size="small" variant="light-outline" :theme="statusTheme(String(row[key] ?? ''))">
-          {{ row[key] }}
+          {{ tr(String(row[key] ?? '')) }}
         </t-tag>
+      </template>
+      <template v-for="key in normalKeys" :key="key" #[key]="{ row }">
+        {{ tr(String(row[key] ?? '')) }}
       </template>
     </t-table>
   </DetailSection>

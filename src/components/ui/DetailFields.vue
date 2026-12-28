@@ -7,6 +7,7 @@
  * 需要独占一行的长字段用 `Field.span = 2`，而不是整表降成 1 列。
  */
 import type { Field } from '../../types'
+import { tr } from '../../i18n/text'
 
 defineProps<{ fields: Field[] }>()
 </script>
@@ -16,11 +17,11 @@ defineProps<{ fields: Field[] }>()
     <t-descriptions-item
       v-for="item in fields"
       :key="item.label"
-      :label="item.label"
+      :label="tr(item.label)"
       :span="item.span ?? 1"
     >
-      <span>{{ item.value }}</span>
-      <span v-if="item.hint" class="muted"> {{ item.hint }}</span>
+      <span>{{ tr(item.value) }}</span>
+      <span v-if="item.hint" class="muted"> {{ tr(item.hint) }}</span>
     </t-descriptions-item>
   </t-descriptions>
 </template>

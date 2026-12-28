@@ -315,20 +315,24 @@ export function platformInitial(name: string): string {
  * 末位以全名做兜底比较，保证输出与输入顺序无关（即排序结果稳定可断言）。
  */
 export function comparePlatformSections(
-  a: { name: string; count: number },
-  b: { name: string; count: number },
+  a: { name: string; count: number; sortKey?: string },
+  b: { name: string; count: number; sortKey?: string },
 ): number {
   if (a.count !== b.count) {
     return b.count - a.count
   }
-  const byInitial = platformInitial(a.name).localeCompare(platformInitial(b.name))
+  // 排序走稳定 ASCII key（sortKey）而非展示名：中英切换后卡片顺序必须完全一致。
+  // 旧的调用方只传 name 时仍用原名排序（拼音首字母），保持向后兼容。
+  const leftKey = a.sortKey ?? a.name
+  const rightKey = b.sortKey ?? b.name
+  const byInitial = platformInitial(leftKey).localeCompare(platformInitial(rightKey))
   if (byInitial !== 0) {
     return byInitial
   }
-  return PINYIN_COLLATOR.compare(a.name, b.name)
+  return PINYIN_COLLATOR.compare(leftKey, rightKey)
 }
 
-export function sortPlatformSections<T extends { name: string; count: number }>(
+export function sortPlatformSections<T extends { name: string; count: number; sortKey?: string }>(
   sections: readonly T[],
 ): T[] {
   return sections.toSorted(comparePlatformSections)

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 百度智能云千帆。
  *
@@ -26,13 +30,13 @@ const cards = computed(() => cardsOf(props.data?.accounts, toBaiduDetail))
 
 <template>
   <AccountSection
-    title="百度千帆"
-    :subtitle="`账号 ${cards.length}`"
+    :title="t('providers.baiduBalance')"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 BAIDU_ACCESS_KEY_ID / BAIDU_SECRET_KEY"
+    :empty-text="t('empty.notConfiguredEnv', { vars: 'BAIDU_ACCESS_KEY_ID / BAIDU_SECRET_KEY' })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />

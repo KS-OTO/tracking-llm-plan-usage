@@ -21,6 +21,7 @@ import DetailFields from './DetailFields.vue'
 import DetailSection from './DetailSection.vue'
 import DetailTable from './DetailTable.vue'
 import MetricTile from './MetricTile.vue'
+import { tr } from '../../i18n/text'
 import UsageBar from './UsageBar.vue'
 
 const props = defineProps<{ detail: AccountDetail }>()
@@ -47,7 +48,7 @@ const alertTheme = (level: AccountDetail['notices'][number]['level']) =>
     <DetailFields :fields="detail.identity" />
 
     <!-- ② 读数：W 窗口 + B/其余读数（弹窗里给全部窗口，含 cardFace=false 的） -->
-    <DetailSection v-if="detail.windows.length > 0" title="额度窗口">
+    <DetailSection v-if="detail.windows.length > 0" :title="tr('额度窗口')">
       <!-- `.detail-panel` 复刻账号卡的面：弹窗底与窗口块同为 container 色，
            不垫一层 secondarycontainer 的话每块都看不出边界（见 layout.css）。 -->
       <div class="detail-panel">
@@ -56,7 +57,7 @@ const alertTheme = (level: AccountDetail['notices'][number]['level']) =>
         </div>
       </div>
     </DetailSection>
-    <DetailSection v-if="readings.length > 0" title="读数">
+    <DetailSection v-if="readings.length > 0" :title="tr('读数')">
       <div class="detail-panel">
         <div :class="metricGridClass(readings.length)">
           <MetricTile v-for="metric in readings" :key="metric.key" :metric="metric" />
@@ -73,7 +74,7 @@ const alertTheme = (level: AccountDetail['notices'][number]['level']) =>
       v-for="(item, index) in detail.notices"
       :key="`notice-${index}`"
       :theme="alertTheme(item.level)"
-      :message="item.text"
+      :message="tr(item.text)"
       :max-line="5"
     />
     <p v-if="extraLinks.length > 0" class="detail-links">
@@ -84,7 +85,7 @@ const alertTheme = (level: AccountDetail['notices'][number]['level']) =>
         target="_blank"
         rel="noopener noreferrer"
       >
-        {{ item.label }} ↗
+        {{ tr(item.label) }} ↗
       </a>
     </p>
   </div>

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * New API（自托管大模型订阅网关）额度卡片。
  *
@@ -40,12 +44,12 @@ const modelsUrl = computed(() =>
 <template>
   <AccountSection
     title="New API"
-    :subtitle="`站点 ${cards.length}`"
+    :subtitle="t('section.siteCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 NEWAPI_BASE_URL / NEWAPI_TOKEN"
+    :empty-text="t('empty.notConfiguredEnv', { vars: 'NEWAPI_BASE_URL / NEWAPI_TOKEN' })"
     :models-url="modelsUrl"
   >
     <div class="grid-cards grid-cards--wide">

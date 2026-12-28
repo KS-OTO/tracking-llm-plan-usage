@@ -1,4 +1,5 @@
 import type { InferenceUsageResponse, StatusResponse, UsageResponse } from './types'
+import { t } from './i18n'
 
 export class ApiError extends Error {
   code: string
@@ -53,7 +54,7 @@ async function get<T>(path: string, params?: Record<string, string | number>): P
   } catch {
     throw new ApiError(
       'BACKEND_UNREACHABLE',
-      `无法连接后端 API 服务（${window.location.origin}），请确认服务已启动（本地运行 bun run server 或 bun run dev）`,
+      t('api.backendUnreachable', { origin: window.location.origin }),
     )
   }
 
@@ -62,19 +63,16 @@ async function get<T>(path: string, params?: Record<string, string | number>): P
     json = JSON.parse(await res.text())
   } catch {
     if (res.status >= 500) {
-      throw new ApiError(
-        'BACKEND_UNREACHABLE',
-        '后端 API 服务异常（代理返回 5xx），请确认 bun run server 已启动',
-      )
+      throw new ApiError('BACKEND_UNREACHABLE', t('api.backend5xx'))
     }
-    throw new ApiError(`HTTP_${res.status}`, `请求失败 (${res.status})`)
+    throw new ApiError(`HTTP_${res.status}`, t('api.requestFailed', { status: res.status }))
   }
 
   if (!res.ok) {
     const error = readErrorEnvelope(json)
     throw new ApiError(
       error?.code ?? `HTTP_${res.status}`,
-      error?.message ?? `请求失败 (${res.status})`,
+      error?.message ?? t('api.requestFailed', { status: res.status }),
     )
   }
   // 读取负载时的类型不安全点（全仓唯一一处，与 server/cache.ts 同一手法）。

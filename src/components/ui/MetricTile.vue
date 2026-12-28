@@ -21,6 +21,7 @@ import {
   roundNumber,
   truncateMoney,
 } from '../../format'
+import { tr } from '../../i18n/text'
 
 const props = defineProps<{ metric: Metric }>()
 
@@ -37,15 +38,15 @@ interface TileProps {
 
 const tile = computed<TileProps>(() => {
   const { kind, value, unit, tone } = props.metric
-  const base: TileProps = { title: props.metric.label, value: 0 }
+  const base: TileProps = { title: tr(props.metric.label), value: 0 }
   if (unit) {
-    base.unit = unit
+    base.unit = tr(unit)
   }
   if (tone === 'danger') {
     base.color = 'red'
   }
   if (kind === 'text' || kind === 'duration') {
-    return { ...base, format: () => metricValueText(props.metric) }
+    return { ...base, format: () => tr(metricValueText(props.metric)) }
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     // 缺值不伪造 0（「没有值」≠「值为零」），与文本读数走同一条占位路径

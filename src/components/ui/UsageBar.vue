@@ -29,6 +29,7 @@ import {
   windowStatusLabel,
   windowStatusNote,
 } from '../../utils'
+import { tr } from '../../i18n/text'
 
 const props = defineProps<{
   quota: WindowQuota
@@ -84,7 +85,7 @@ function pairText(used: number, total: number): string {
 }
 
 const usedText = computed(() => {
-  const label = props.usedLabel ?? '已用'
+  const label = tr(props.usedLabel ?? '已用')
   const { used, total, percent } = props.quota
   if (used === null || total === null) {
     return `${label} ${formatNumber(percent)}%`
@@ -95,7 +96,7 @@ const usedText = computed(() => {
 /** 右侧百分比：仅在有计数时出现，避免与左侧重复。 */
 const percentText = computed(() => (hasCounts.value ? `${formatNumber(props.quota.percent)}%` : ''))
 
-const resetText = computed(() => formatReset(props.quota.resetAt ?? -1))
+const resetText = computed(() => tr(formatReset(props.quota.resetAt ?? -1)))
 
 /**
  * ④ 脚注行：剩余量 · 重置时刻 · 上游状态说明 · 平台补充说明。
@@ -109,19 +110,19 @@ const footText = computed(() => {
   const { remaining, resetAt, status, note } = props.quota
   const parts: string[] = []
   if (remaining !== null) {
-    parts.push(`剩余 ${amountText(remaining)}`)
+    parts.push(tr(`剩余 ${amountText(remaining)}`))
   }
   if (resetAt !== null && resetAt > 0) {
-    parts.push(`重置于 ${formatDateTime(resetAt)}`)
+    parts.push(tr(`重置于 ${formatDateTime(resetAt)}`))
   }
   // `rate-limited` 不产生脚注文案（标签已说明），其余未知状态仍原样交代
   const statusNote = status ? windowStatusNote(status) : null
   if (statusNote) {
-    parts.push(statusNote)
+    parts.push(tr(statusNote))
   }
   if (note) {
     // 平台专属说明随窗口从模型里来（`WindowQuota.note`），不由调用方另外传 prop
-    parts.push(note)
+    parts.push(tr(note))
   }
   return parts.join(' · ')
 })
@@ -132,9 +133,9 @@ const footText = computed(() => {
     <!-- ① 标题行：窗口名（+ 上游状态标签） · 重置倒计时 -->
     <t-space align="center" justify="space-between" class="window-head">
       <t-space align="center" size="small">
-        <strong>{{ quota.label }}</strong>
+        <strong>{{ tr(quota.label) }}</strong>
         <t-tag v-if="quota.status" size="small" theme="warning" variant="light-outline">
-          {{ windowStatusLabel(quota.status) }}
+          {{ tr(windowStatusLabel(quota.status)) }}
         </t-tag>
       </t-space>
       <span class="muted">{{ resetText }}</span>

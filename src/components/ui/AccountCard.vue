@@ -18,6 +18,7 @@ import { linkOf } from '../../detail'
 
 import AccountCardBody from './AccountCardBody.vue'
 import AccountDetailPanel from './AccountDetailPanel.vue'
+import { tr } from '../../i18n/text'
 import DetailDialog from '../DetailDialog.vue'
 
 const props = defineProps<{ card: AccountCard }>()
@@ -39,7 +40,7 @@ const consoleUrl = computed(() =>
         variant="light-outline"
         :theme="card.detail.badge.theme"
       >
-        {{ card.detail.badge.label }}
+        {{ tr(card.detail.badge.label) }}
       </t-tag>
       <DetailDialog
         v-if="card.detail"
@@ -54,8 +55,8 @@ const consoleUrl = computed(() =>
     <t-alert
       v-if="card.error !== null"
       theme="error"
-      :title="`${accountTitle(card)} 查询失败`"
-      :message="card.error"
+      :title="tr(`${accountTitle(card)} 查询失败`)"
+      :message="tr(card.error)"
       :max-line="5"
     />
     <AccountCardBody v-else-if="card.detail" :detail="card.detail" />

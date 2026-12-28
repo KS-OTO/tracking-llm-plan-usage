@@ -2,6 +2,7 @@ import { mount, type ComponentMountingOptions, type VueWrapper } from '@vue/test
 import { nextTick, type Component } from 'vue'
 import { expect } from 'vite-plus/test'
 
+import { i18n } from '../i18n'
 import { TDesignComponents } from '../tdesign'
 
 /**
@@ -18,7 +19,7 @@ export function mountWithTDesign<T extends Component>(
   return mount(component, {
     ...options,
     global: {
-      plugins: [TDesignComponents],
+      plugins: [i18n, TDesignComponents],
       ...options.global,
     },
   })

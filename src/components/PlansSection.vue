@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 「套餐订阅」Tab 的订阅额度区块：**一个平台一张卡**（Kimi For Coding / MiniMax / OpenCode Go）。
  *
@@ -33,7 +37,10 @@ const cards = computed(() =>
 </script>
 
 <template>
-  <AccountSection :title="group.provider" :subtitle="`订阅额度 · ${cards.length} 账号`">
+  <AccountSection
+    :title="group.provider"
+    :subtitle="t('section.subscriptionCount', { count: cards.length })"
+  >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />
     </div>

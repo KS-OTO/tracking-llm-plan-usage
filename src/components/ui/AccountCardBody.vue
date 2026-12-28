@@ -13,6 +13,7 @@ import { cardMetrics, cardWindows } from '../../detail'
 import { metricGridClass, windowContainerClass } from '../../utils'
 
 import MetricTile from './MetricTile.vue'
+import { tr } from '../../i18n/text'
 import UsageBar from './UsageBar.vue'
 
 const props = defineProps<{ detail: AccountDetail }>()
@@ -40,10 +41,10 @@ const notices = computed(() => props.detail.notices.filter((item) => item.cardFa
     <t-alert
       v-if="item.level !== 'info'"
       :theme="item.level === 'error' ? 'error' : 'warning'"
-      :message="item.text"
+      :message="tr(item.text)"
       :max-line="4"
     />
-    <p v-else class="muted">{{ item.text }}</p>
+    <p v-else class="muted">{{ tr(item.text) }}</p>
   </template>
 </template>
 

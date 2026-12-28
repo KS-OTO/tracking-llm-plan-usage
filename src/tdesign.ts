@@ -51,6 +51,7 @@ import {
   BackTop,
   Button,
   Card,
+  ConfigProvider,
   Descriptions,
   DescriptionsItem,
   Dialog,
@@ -79,6 +80,7 @@ export const TDESIGN_COMPONENTS: readonly Plugin[] = [
   BackTop, // t-back-top
   Button, // t-button
   Card, // t-card
+  ConfigProvider, // t-config-provider（TDesign 组件内置文案随语言切换）
   Descriptions, // t-descriptions
   DescriptionsItem, // t-descriptions-item
   Dialog, // t-dialog

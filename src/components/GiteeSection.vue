@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 /**
  * 模力方舟（Gitee AI）。
  *
@@ -26,13 +30,13 @@ const cards = computed(() => cardsOf(props.data?.accounts, toGiteeDetail))
 
 <template>
   <AccountSection
-    title="模力方舟（Gitee AI）"
-    :subtitle="`账号 ${cards.length}`"
+    :title="t('providers.giteeBalance')"
+    :subtitle="t('section.accountCount', { count: cards.length })"
     :loading="loading"
     :error="error"
     :not-configured="notConfigured"
     :empty="cards.length === 0"
-    empty-text="未配置 GITEE_AI_API_KEY"
+    :empty-text="t('empty.notConfiguredEnv', { vars: 'GITEE_AI_API_KEY' })"
   >
     <div class="grid-cards grid-cards--wide">
       <AccountCard v-for="card in cards" :key="card.keyHint" :card="card" />
