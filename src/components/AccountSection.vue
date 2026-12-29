@@ -12,6 +12,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { modelDocsUrl } from '../modelDocs'
+import { tr } from '../i18n/text'
 
 const { t } = useI18n()
 
@@ -62,14 +63,14 @@ const modelsLink = computed(() => props.modelsUrl ?? modelDocsUrl(props.title))
 
     <t-skeleton v-if="loading" :loading="true" animation="gradient" :row-col="[1, 2, 3]" />
     <template v-else-if="error && empty">
-      <t-alert theme="error" :message="error" :max-line="5" />
+      <t-alert theme="error" :message="tr(error)" :max-line="5" />
     </template>
     <template v-else-if="notConfigured">
       <t-empty :description="emptyText ?? t('empty.notConfiguredKey')" />
     </template>
     <template v-else>
       <!-- 刷新失败但仍有历史数据：错误横幅置顶，保留内容不闪断 -->
-      <t-alert v-if="error" theme="error" :message="error" :max-line="5" />
+      <t-alert v-if="error" theme="error" :message="tr(error)" :max-line="5" />
       <t-empty v-if="empty" :description="emptyText ?? t('empty.noData')" />
       <slot v-else />
     </template>

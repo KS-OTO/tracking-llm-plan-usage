@@ -549,7 +549,7 @@ function jump(tab: string, anchor: string): void {
     <t-alert
       v-if="incompleteVars.length > 0"
       theme="warning"
-      title="t('overview.incompleteTitle')"
+      :title="t('overview.incompleteTitle')"
       :message="
         t('overview.incompleteMessage', {
           vars: incompleteVars.join(locale === 'zh-CN' ? '、' : ', '),
@@ -595,7 +595,7 @@ function jump(tab: string, anchor: string): void {
                     </t-tag>
                     <span>{{ alert.platform }}</span>
                     <span class="text-secondary">{{ alert.account }}</span>
-                    <span class="text-secondary">{{ alert.window }}</span>
+                    <span class="text-secondary">{{ tr(alert.window) }}</span>
                   </t-space>
                 </template>
                 <template #action>

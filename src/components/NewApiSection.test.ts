@@ -60,14 +60,15 @@ describe('NewApiSection', () => {
     })
     const text = wrapper.text()
     expect(text).toContain('主力站')
-    // 统一用量条（#18）：标题行给窗口名与重置倒计时，数值行给「已用 X / Y」+ 百分比，
-    // 脚注行给重置时刻与周期长度。货币是符号前置的。
+    // 统一用量条（#18）：数值行给「已用 X / Y」+ 百分比，倒计时与绝对时刻合并写在数值行旁，
+    // 脚注行只留剩余与周期长度。货币是符号前置的。
     expect(text).toContain('本周期额度')
     // 数值行的左标签是统一用量条的缺省「已用」：周期语义由标题行（本周期额度）承担，
     // 标签里不再重复「本周期」
     expect(text).toContain('已用 $48.22 / $1,500.00')
     expect(text).toContain('3.2%')
-    expect(text).toContain('重置于')
+    expect(text).not.toContain('重置于')
+    expect(text).toMatch(/（(?:\d{4}\/)?\d{1,2}\/\d{1,2} \d{2}:\d{2}）/)
     expect(text).toContain('周期 7 天')
     // 钱包读数同时给出（该账号两种模式并存）
     expect(text).toContain('钱包余额')

@@ -60,12 +60,15 @@ describe('UsageBar', () => {
 
   it('缺 remaining / resetAt 时对应段落不渲染', () => {
     const bar = mountBar({ remaining: null, resetAt: null })
-    // 只有「剩余」与「重置于」都不成立时脚注才整段消失
+    // 只有剩余与重置都不成立时脚注才整段消失
     expect(bar.find('.window-foot').exists()).toBe(false)
-    // 「剩余」缺失但重置时刻还在时，脚注仍在、只是不写剩余
+    // 重置时刻移到数值行：缺失时不留空占位
+    expect(bar.find('.window-reset').exists()).toBe(false)
+    // 剩余缺失但重置时刻还在时，脚注只剩平台说明/状态；倒计时仍在数值行
     const partial = mountBar({ remaining: null })
-    expect(partial.find('.window-foot').text()).toContain('重置于')
-    expect(partial.find('.window-foot').text()).not.toContain('剩余')
+    expect(partial.find('.window-foot').exists()).toBe(false)
+    expect(partial.find('.window-meta').text()).toContain('后重置')
+    expect(partial.text()).not.toContain('剩余')
   })
 
   it('countKind 决定计数精度：按金额计的窗口不能用量级缩写', () => {
@@ -103,9 +106,26 @@ describe('UsageBar', () => {
   it('上游限流只在标题给标签，脚注不再重复解释同一件事', () => {
     const bar = mountBar({ status: 'rate-limited' })
     expect(bar.find('.window-head .t-tag').text()).toBe('上游限流中')
-    // 标签已经把话说完了；脚注只留剩余与重置时刻，别把同一句解释再写一遍
+    // 标题行只留窗口名 + 状态标签；不再显示倒计时
+    expect(bar.find('.window-head').text()).toBe('5 小时窗口上游限流中')
+    // 标签已经把话说完了；脚注只留剩余，别把同一句解释再写一遍
     expect(bar.find('.window-foot').text()).not.toContain('限流')
-    expect(bar.find('.window-foot').text()).toContain('重置于')
+    expect(bar.find('.window-foot').text()).toBe('剩余 24.0K 次')
+  })
+
+  it('倒计时移到数值行：有计数时另起一行，只有百分比时同行右对齐', () => {
+    const counted = mountBar()
+    expect(counted.find('.window-head').text()).toBe('5 小时窗口')
+    expect(counted.find('.window-meta-row').text()).toBe('已用 40.0K / 64.0K 次62.4%')
+    const nextLine = counted.find('.window-reset--next-line')
+    expect(nextLine.text()).toMatch(/后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）$/)
+    expect(counted.find('.window-foot').text()).not.toContain('重置于')
+
+    const percentOnly = mountBar({ used: null, total: null, remaining: null })
+    expect(percentOnly.find('.window-meta-row').text()).toMatch(
+      /^已用 62\.4%.+后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）$/,
+    )
+    expect(percentOnly.find('.window-reset--next-line').exists()).toBe(false)
   })
 
   it('四段齐全时 DOM 顺序固定：标题 → 进度 → 数值 → 脚注', () => {

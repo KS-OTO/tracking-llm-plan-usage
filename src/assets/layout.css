@@ -456,7 +456,27 @@
 }
 
 .window-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--td-size-1);
   margin-top: var(--td-size-4);
+}
+
+.window-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--td-size-2) var(--td-size-4);
+}
+
+.window-reset {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.window-reset--next-line {
+  text-align: right;
 }
 
 .window-foot {

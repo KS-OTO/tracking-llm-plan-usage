@@ -94,7 +94,8 @@ describe('PlansSection', () => {
         document.body.querySelectorAll<HTMLAnchorElement>('.t-dialog__header-content a'),
       ).some((a) => a.href === 'https://opencode.ai/console/workspace'),
     ).toBe(true)
-    expect(detail).toContain('重置于')
+    expect(detail).not.toContain('重置于')
+    expect(detail).toMatch(/后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）/)
     // 额度窗口条已经包含窗口名、百分比、状态与重置时刻；不再重复一张「窗口明细」表
     expect(detail).not.toContain('窗口明细')
     // 卡片标题就是平台名，详情里不再重复「平台: OpenCode Go」

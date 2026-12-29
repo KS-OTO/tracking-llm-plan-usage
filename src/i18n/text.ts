@@ -9,6 +9,7 @@
  */
 import { i18n } from './index'
 import { ADAPTER_EN } from './locales/adapter-en'
+import { SERVER_EN } from './locales/server-en'
 
 interface DynamicRule {
   pattern: RegExp
@@ -16,9 +17,21 @@ interface DynamicRule {
   render: (...groups: string[]) => string
 }
 
+const ACCESS_403_TARGET: Record<string, string> = {
+  该服务: 'this service',
+  该套餐: 'this plan',
+  订阅: 'subscription',
+  Subscription: 'subscription',
+  套餐: 'this plan',
+  Plan: 'this plan',
+}
+
 const DYNAMIC_RULES: readonly DynamicRule[] = [
-  // 重置倒计时
+  // 重置倒计时（零单位已由 formatReset 省略；保留旧组合形态兼容历史数据）
   { pattern: /^(\d+) 天后重置$/, render: (d) => `Resets in ${d} days` },
+  { pattern: /^(\d+) 小时后重置$/, render: (h) => `Resets in ${h}h` },
+  { pattern: /^(\d+) 分钟后重置$/, render: (m) => `Resets in ${m}m` },
+  { pattern: /^即将重置$/, render: () => 'Resetting soon' },
   { pattern: /^(\d+) 小时 (\d+) 分后重置$/, render: (h, m) => `Resets in ${h}h ${m}m` },
   // 账户 / 卡片计数与有效期
   { pattern: /^账号 (\d+)$/, render: (n) => `Account ${n}` },
@@ -58,6 +71,150 @@ const DYNAMIC_RULES: readonly DynamicRule[] = [
   { pattern: /^(.+) 查询失败$/, render: (subject) => `${subject} query failed` },
   { pattern: /^剩余 (.+)$/, render: (amount) => `Remaining ${amount}` },
   { pattern: /^重置于 (.+)$/, render: (time) => `Resets at ${time}` },
+
+  // ---- server/** 错误文案（结构化规则，保持模板自身无中文残留）----
+  {
+    pattern: /^请求失败（已尝试 (\d+) 次）: ([\s\S]+)$/,
+    render: (n, detail) => `Request failed after ${n} attempt(s): ${detail}`,
+  },
+  {
+    pattern: /^([\s\S]+?)（已尝试 (\d+) 次）: ([\s\S]+)$/,
+    render: (label, n, detail) => `${label} (after ${n} attempt(s)): ${detail}`,
+  },
+  {
+    pattern: /^未配置 ([\s\S]+) 环境变量$/,
+    render: (vars) => `Missing environment variable(s): ${vars}`,
+  },
+  {
+    pattern: /^([A-Z0-9_]+) 只能是 cn 或 global$/,
+    render: (name) => `${name} must be "cn" or "global"`,
+  },
+  {
+    pattern: /^([A-Z0-9_]+) 不能为空$/,
+    render: (name) => `${name} must not be empty`,
+  },
+  { pattern: /^未知接口: ([\s\S]+)$/, render: (path) => `Unknown endpoint: ${path}` },
+  {
+    pattern: /^([\s\S]+?) 站点地址无效: ([\s\S]+)$/,
+    render: (provider, url) => `${provider}: invalid site URL: ${url}`,
+  },
+  {
+    pattern:
+      /^（当前配置值长度 (\d+)；若明显短于浏览器中复制的值，说明本地 \.env 里字面 \$ 未转义为 \\{1,2}\$）$/,
+    render: (len) =>
+      `(current value length: ${len}; if it is noticeably shorter than the value copied from the browser, the literal $ in local .env was not escaped as \\$)`,
+  },
+  {
+    pattern:
+      /^([\s\S]+?)（当前配置值长度 (\d+)；若明显短于浏览器中复制的值，说明本地 \.env 里字面 \$ 未转义为 \\{1,2}\$）$/,
+    render: (message, len) =>
+      `${message} (current value length: ${len}; if it is noticeably shorter than the value copied from the browser, the literal $ in local .env was not escaped as \\$)`,
+  },
+  {
+    pattern:
+      /^RAM 权限不足：调用 GenerateCLIAccessToken 需要 ([\s\S]+?)。请在 RAM 策略中补充该 Action，或改用 ALIYUN_TOKENPLAN_COOKIE（控制台会话 Cookie，无需授权）。$/,
+    render: (missing) =>
+      `Insufficient RAM permissions: calling GenerateCLIAccessToken requires ${missing}. Add this Action to the RAM policy, or use ALIYUN_TOKENPLAN_COOKIE (console session cookie, no authorization required).`,
+  },
+  {
+    pattern: /^([\s\S]+?)：响应未提供错误详情 ([\s\S]+)$/,
+    render: (code, detail) => `${code}: response did not include error details ${detail}`,
+  },
+  {
+    pattern: /^控制台网关返回 (\d+): ([\s\S]+)$/,
+    render: (status, detail) => `Console gateway returned ${status}: ${detail}`,
+  },
+  {
+    pattern: /^([\s\S]+?) 返回错误[:：]\s*([\s\S]+)$/,
+    render: (provider, message) => `${provider} returned an error: ${message}`,
+  },
+  {
+    pattern: /^([\s\S]+?) 账户不可用：([\s\S]+)$/,
+    render: (provider, reason) => `${provider} account unavailable: ${reason}`,
+  },
+  {
+    pattern: /^([\s\S]+?) API Key 无效或已失效（HTTP 401）(?:：([\s\S]+))?$/,
+    render: (provider, detail) =>
+      `${provider} API key is invalid or expired (HTTP 401)${detail ? `: ${detail}` : ''}`,
+  },
+  {
+    pattern: /^([\s\S]+?) 无权限或未开通(该服务|该套餐|订阅|套餐)（HTTP 403）(?:：([\s\S]+))?$/,
+    render: (provider, target, detail) => {
+      const noun = ACCESS_403_TARGET[target] ?? 'access'
+      return `${provider}: no permission or ${noun} is not enabled (HTTP 403)${detail ? `: ${detail}` : ''}`
+    },
+  },
+  {
+    pattern: /^([\s\S]+?) 无权限访问该接口（HTTP 403）(?:：([\s\S]+))?$/,
+    render: (provider, detail) =>
+      `${provider}: no permission to access this endpoint (HTTP 403)${detail ? `: ${detail}` : ''}`,
+  },
+  {
+    pattern: /^([\s\S]+?) 请求失败（HTTP (\d+)）(?:：?([\s\S]+))?$/,
+    render: (provider, status, detail) =>
+      `${provider} request failed (HTTP ${status})${detail ? `: ${detail}` : ''}`,
+  },
+  { pattern: /^([\s\S]+?) 请求失败$/, render: (provider) => `${provider} request failed` },
+  {
+    pattern: /^响应不是合法 JSON: ([\s\S]+)$/,
+    render: (detail) => `Invalid JSON response: ${detail}`,
+  },
+  {
+    pattern: /^([^：]+?)\s*响应不是合法 JSON: ([\s\S]+)$/,
+    render: (subject, detail) => `${subject}: invalid JSON response: ${detail}`,
+  },
+  {
+    pattern: /^([\s\S]+?) 响应结构无法解析（期望对象负载）: ([\s\S]+)$/,
+    render: (subject, detail) =>
+      `${subject}: could not parse response structure (expected an object payload): ${detail}`,
+  },
+  {
+    pattern: /^响应结构无法解析: ([\s\S]+)$/,
+    render: (detail) => `Could not parse response structure: ${detail}`,
+  },
+  {
+    pattern: /^([^：]+?)\s*响应结构无法解析: ([\s\S]+)$/,
+    render: (subject, detail) => `${subject}: could not parse response structure: ${detail}`,
+  },
+  {
+    pattern: /^代金券接口 ([\s\S]+?) 响应结构无法解析$/,
+    render: (label) => `Voucher API ${label} response structure could not be parsed`,
+  },
+  {
+    pattern: /^([\s\S]+?) 响应结构无法解析$/,
+    render: (provider) => `${provider}: could not parse response structure`,
+  },
+  {
+    pattern: /^([\s\S]+?) 响应未包含可识别的额度窗口$/,
+    render: (provider) => `${provider}: response contains no recognizable quota windows`,
+  },
+  {
+    pattern: /^([\s\S]+?) 响应缺少 ([A-Za-z0-9_]+) 字段$/,
+    render: (provider, field) => `${provider}: response is missing the ${field} field`,
+  },
+  {
+    pattern: /^([\s\S]+?) 余额不是有效数字$/,
+    render: (provider) => `${provider}: balance is not a valid number`,
+  },
+  {
+    pattern: /^([\s\S]+?) 响应未包含 ([A-Za-z0-9_]+) 额度桶$/,
+    render: (provider, bucket) =>
+      `${provider}: response does not include the "${bucket}" quota bucket`,
+  },
+  {
+    pattern: /^当前 ([\s\S]+?) 套餐不包含 ([A-Za-z0-9_]+) 额度$/,
+    render: (provider, bucket) => `The current ${provider} plan does not include "${bucket}" quota`,
+  },
+  {
+    pattern: /^(.+)查询失败: ([\s\S]+)$/,
+    render: (subject, err) => `${subject.trim()} query failed: ${err}`,
+  },
+  { pattern: /^([\s\S]+?)失败$/, render: (subject) => `${subject} failed` },
+  // 提示与上游详情的复合：「提示：详情」——左右两段各自递归翻译
+  {
+    pattern: /^([^：]+)：([\s\S]*)$/,
+    render: (left, right) => (right ? `${left}. ${right}` : `${left}:`),
+  },
   // 币种等「中文名（符号）」标签：递归译名称，保留上游原符号
   { pattern: /^([^（）]+)（([^（）]+)）$/, render: (name, unit) => `${name} (${unit})` },
 ]
@@ -75,7 +232,7 @@ export function tr(zh: string, depth = 0): string {
   if (depth > MAX_TR_DEPTH || i18n.global.locale.value === 'zh-CN') {
     return zh
   }
-  const exact = ADAPTER_EN[zh]
+  const exact = ADAPTER_EN[zh] ?? SERVER_EN[zh]
   if (exact !== undefined) {
     return exact
   }

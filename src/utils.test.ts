@@ -7,6 +7,7 @@ import {
   balancedGridColumns,
   formatDateTime,
   formatReset,
+  formatResetAt,
   maskKey,
   metricGridClass,
   pickLogoUrl,
@@ -83,10 +84,45 @@ describe('formatReset', () => {
     expect(formatReset(Date.now() + 90 * 60_000)).toBe('1 小时 30 分后重置')
   })
 
+  it('drops zero units from the countdown', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    expect(formatReset(Date.now() + 5 * 3_600_000)).toBe('5 小时后重置')
+    expect(formatReset(Date.now() + 30 * 60_000)).toBe('30 分钟后重置')
+    expect(formatReset(Date.now() + 30_000)).toBe('即将重置')
+  })
+
   it('reports days for far away resets', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     expect(formatReset(Date.now() + 3 * 24 * 3_600_000)).toBe('3 天后重置')
+  })
+})
+
+describe('formatResetAt', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('merges the trimmed countdown with a same-year absolute time', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 29, 12, 0))
+    const resetAt = new Date(2026, 11, 30, 10, 27).getTime()
+    expect(formatResetAt(resetAt)).toBe('22 小时 27 分后重置（12/30 10:27）')
+  })
+
+  it('includes the year only when the reset crosses a year boundary', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 1, 0, 0))
+    const resetAt = new Date(2027, 0, 20, 10, 27).getTime()
+    expect(formatResetAt(resetAt)).toBe('50 天后重置（2027/1/20 10:27）')
+  })
+
+  it('keeps absolute time for expired and disabled windows', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 0, 2, 0, 0))
+    expect(formatResetAt(new Date(2026, 0, 1, 23, 0).getTime())).toBe('已重置（1/1 23:00）')
+    expect(formatResetAt(0)).toBe('—')
   })
 })
 

@@ -13,21 +13,57 @@ export function ratioOf(used: number, quota: number): number {
   return quota > 0 ? Math.min(100, (used / quota) * 100) : 0
 }
 
-/** 配额重置倒计时；resetTime <= 0 表示该窗口未启用。 */
-export function formatReset(ms: number): string {
+/** 配额重置倒计时；resetTime <= 0 表示该窗口未启用。零单位一律省略（`5 小时 0 分` → `5 小时`）。 */
+function resetCountdown(ms: number, now: number): string {
   if (ms <= 0) {
     return '—'
   }
-  const diff = ms - Date.now()
+  const diff = ms - now
   if (diff <= 0) {
     return '已重置'
+  }
+  const totalMinutes = Math.floor(diff / 60_000)
+  if (totalMinutes < 1) {
+    return '即将重置'
   }
   const hours = Math.floor(diff / 3_600_000)
   if (hours >= 48) {
     return `${Math.floor(hours / 24)} 天后重置`
   }
-  const minutes = Math.floor((diff % 3_600_000) / 60_000)
-  return `${hours} 小时 ${minutes} 分后重置`
+  const minutes = totalMinutes % 60
+  if (hours > 0 && minutes > 0) {
+    return `${hours} 小时 ${minutes} 分后重置`
+  }
+  if (hours > 0) {
+    return `${hours} 小时后重置`
+  }
+  return `${minutes} 分钟后重置`
+}
+
+/** 配额重置倒计时；resetTime <= 0 表示该窗口未启用。 */
+export function formatReset(ms: number): string {
+  return resetCountdown(ms, Date.now())
+}
+
+/**
+ * 倒计时 + 绝对时刻合并展示：`2 小时 1 分后重置（1/20 10:27）`。
+ *
+ * 绝对时刻默认只到 `M/D HH:mm`；仅当重置时间与当前时间**跨年**时补上年份，
+ * 避免平年卡片里反复出现一眼可见的当前年份。
+ */
+export function formatResetAt(ms: number): string {
+  const now = Date.now()
+  const countdown = resetCountdown(ms, now)
+  if (countdown === '—') {
+    return countdown
+  }
+  const reset = new Date(ms)
+  const current = new Date(now)
+  const date =
+    reset.getFullYear() !== current.getFullYear()
+      ? `${reset.getFullYear()}/${reset.getMonth() + 1}/${reset.getDate()}`
+      : `${reset.getMonth() + 1}/${reset.getDate()}`
+  return `${countdown}（${date} ${formatClock(reset)}）`
 }
 
 /**

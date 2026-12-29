@@ -48,6 +48,12 @@ describe('i18n 插值与语言切换', () => {
     expect(tr('未配置')).toBe('Not configured')
     expect(tr('5 小时窗口')).toBe('5-hour window')
     expect(tr('3 天后重置')).toBe('Resets in 3 days')
+    expect(tr('5 小时后重置')).toBe('Resets in 5h')
+    expect(tr('30 分钟后重置')).toBe('Resets in 30m')
+    expect(tr('即将重置')).toBe('Resetting soon')
+    expect(tr('2 小时 1 分后重置（1/20 10:27）')).toBe('Resets in 2h 1m (1/20 10:27)')
+    expect(tr('18 天后重置（2027/1/20 10:27）')).toBe('Resets in 18 days (2027/1/20 10:27)')
+    expect(tr('已重置（1/1 23:00）')).toBe('Reset (1/1 23:00)')
   })
 
   it('未收录的原文回退为原文，不返回空串或 undefined', () => {
@@ -76,6 +82,38 @@ describe('i18n 插值与语言切换', () => {
     expect(tr('Coding Plan · 5 小时窗口')).toBe('Coding Plan · 5-hour window')
     expect(tr('3,473 次 · 979,588,145 tokens')).toBe('3,473 calls · 979,588,145 tokens')
     expect(tr('后付费')).toBe('Postpaid')
+  })
+
+  it('后端错误文案（含上游提示拼接）在 en-US 下完整翻译', () => {
+    setI18nLocale('en-US')
+    expect(tr('未配置 DEEPSEEK_API_KEY 环境变量')).toBe(
+      'Missing environment variable(s): DEEPSEEK_API_KEY',
+    )
+    expect(tr('DeepSeek API Key 无效或已失效（HTTP 401）：bad key')).toBe(
+      'DeepSeek API key is invalid or expired (HTTP 401): bad key',
+    )
+    expect(tr('OpenCode Go 请求失败（HTTP 500）：boom')).toBe(
+      'OpenCode Go request failed (HTTP 500): boom',
+    )
+    expect(tr('供应商返回了无法解析的响应：响应结构无法解析: boom')).toBe(
+      'Provider returned an unparseable response. Could not parse response structure: boom',
+    )
+    expect(tr('Sub2API 账户不可用：查询失败')).toBe('Sub2API account unavailable: Query failed')
+    expect(tr('ZenMux 无权限或未开通套餐（HTTP 403）')).toBe(
+      'ZenMux: no permission or this plan is not enabled (HTTP 403)',
+    )
+    expect(tr('MiniMax 返回错误: upstream msg')).toBe('MiniMax returned an error: upstream msg')
+    expect(
+      tr(
+        '请重新登录 bailian.console.aliyun.com，复制新的 login_aliyunid_ticket 到 ALIYUN_TOKENPLAN_COOKIE（当前配置值长度 175；若明显短于浏览器中复制的值，说明本地 .env 里字面 $ 未转义为 \\$）',
+      ),
+    ).not.toMatch(CJK)
+    expect(
+      tr(
+        '个人版用量查询失败：百炼控制台会话已失效，需更新 Cookie：请重新登录 bailian.console.aliyun.com，复制新的 login_aliyunid_ticket 到 ALIYUN_TOKENPLAN_COOKIE（当前配置值长度 175；若明显短于浏览器中复制的值，说明本地 .env 里字面 $ 未转义为 \\$）',
+      ),
+    ).not.toMatch(CJK)
+    expect(tr('现金余额')).toBe('Cash balance')
   })
 })
 
@@ -129,6 +167,56 @@ describe('适配器静态中文译文守卫', () => {
         const sample = (match[1] ?? '').replace(/\$\{[^}]*\}/g, '9')
         if (CJK.test(sample) && CJK.test(tr(sample))) {
           leaks.push(`${file.split(/[\\/]/).pop()}: ${sample} -> ${tr(sample)}`)
+        }
+      }
+    }
+    expect(leaks).toEqual([])
+  })
+
+  it('server/** 的错误文案与数据标签在 en-US 下不残留中文', () => {
+    setI18nLocale('en-US')
+    const dir = join(import.meta.dirname, '../../server')
+    const walk = (d: string): string[] =>
+      readdirSync(d, { withFileTypes: true }).flatMap((entry) => {
+        const full = join(d, entry.name)
+        return entry.isDirectory()
+          ? walk(full)
+          : entry.name.endsWith('.ts') && !entry.name.includes('.test.')
+            ? [full]
+            : []
+      })
+    const leaks: string[] = []
+    for (const file of walk(dir)) {
+      // env-vars.ts 的分组标题只用于测试环境清理，不是用户可见文案
+      if (file.endsWith('env-vars.ts')) {
+        continue
+      }
+      const clean = readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+      for (const match of clean.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`/g)) {
+        const raw = match[1] ?? match[2] ?? match[3] ?? ''
+        // 控制台日志（[transport] / [volc] 前缀）与单字不是 UI 文案
+        if (!CJK.test(raw) || raw.length < 2) {
+          continue
+        }
+        if (raw.startsWith('[transport]') || raw.startsWith('[volc]')) {
+          continue
+        }
+        const sample = raw.replace(/\$\{[^}]*\}/g, '9').replace(/\n/g, '\\n')
+        // 嵌套模板串（如 `${detail ? `：${detail}` : ''}`）被外层匹配截断，
+        // 其拼接结果由下面的针对性用例单独覆盖；这里跳过残缺片段。
+        if (sample.includes('${')) {
+          continue
+        }
+        // zhipu.ts 里用于识别上游「未订阅」响应的中文关键词，不进入 UI
+        if (sample === '不存在' || sample === '没有') {
+          continue
+        }
+        // 源码里的 `\\$` 在运行时是单个反斜杠
+        const evaluated = sample.replace(/\\\\/g, '\\')
+        if (CJK.test(tr(evaluated))) {
+          leaks.push(`${file.split(/[\\/]/).pop()}: ${evaluated} -> ${tr(evaluated)}`)
         }
       }
     }

@@ -22,13 +22,7 @@ import {
   formatTokens,
   progressPercentage,
 } from '../../format'
-import {
-  formatDateTime,
-  formatReset,
-  progressStatus,
-  windowStatusLabel,
-  windowStatusNote,
-} from '../../utils'
+import { formatResetAt, progressStatus, windowStatusLabel, windowStatusNote } from '../../utils'
 import { tr } from '../../i18n/text'
 
 const props = defineProps<{
@@ -96,24 +90,21 @@ const usedText = computed(() => {
 /** 右侧百分比：仅在有计数时出现，避免与左侧重复。 */
 const percentText = computed(() => (hasCounts.value ? `${formatNumber(props.quota.percent)}%` : ''))
 
-const resetText = computed(() => tr(formatReset(props.quota.resetAt ?? -1)))
+const resetText = computed(() => tr(formatResetAt(props.quota.resetAt ?? -1)))
+
+const hasReset = computed(() => resetText.value !== '—')
 
 /**
- * ④ 脚注行：剩余量 · 重置时刻 · 上游状态说明 · 平台补充说明。
+ * ④ 脚注行：剩余量 · 上游状态说明 · 平台补充说明。
  *
- * 上游状态说明放这里而不是标题旁：标题行已经被「窗口名 + 倒计时」占满，
- * 塞进去会把窗口名挤成省略号；而这类说明本来就是「看一眼就走」的次级信息。
- * 重置**时刻**与标题行的重置**倒计时**不是同一件事，两者都留 —— 一个回答「还有多久」，
- * 一个回答「具体什么时候」，后者是排障与对账时真正要抄下来的值。
+ * 重置时刻已并入数值行旁的 `formatResetAt` 文案，这里不再重复固定日期行；
+ * 上游状态说明与平台补充说明保持原样，信息不丢。
  */
 const footText = computed(() => {
-  const { remaining, resetAt, status, note } = props.quota
+  const { remaining, status, note } = props.quota
   const parts: string[] = []
   if (remaining !== null) {
     parts.push(tr(`剩余 ${amountText(remaining)}`))
-  }
-  if (resetAt !== null && resetAt > 0) {
-    parts.push(tr(`重置于 ${formatDateTime(resetAt)}`))
   }
   // `rate-limited` 不产生脚注文案（标签已说明），其余未知状态仍原样交代
   const statusNote = status ? windowStatusNote(status) : null
@@ -130,15 +121,12 @@ const footText = computed(() => {
 
 <template>
   <div class="window-block">
-    <!-- ① 标题行：窗口名（+ 上游状态标签） · 重置倒计时 -->
-    <t-space align="center" justify="space-between" class="window-head">
-      <t-space align="center" size="small">
-        <strong>{{ tr(quota.label) }}</strong>
-        <t-tag v-if="quota.status" size="small" theme="warning" variant="light-outline">
-          {{ tr(windowStatusLabel(quota.status)) }}
-        </t-tag>
-      </t-space>
-      <span class="muted">{{ resetText }}</span>
+    <!-- ① 标题行：窗口名 + 上游状态标签（倒计时已移到数值行） -->
+    <t-space align="center" size="small" class="window-head">
+      <strong>{{ tr(quota.label) }}</strong>
+      <t-tag v-if="quota.status" size="small" theme="warning" variant="light-outline">
+        {{ tr(windowStatusLabel(quota.status)) }}
+      </t-tag>
     </t-space>
 
     <!-- ② 进度条：三个属性与多数派一致；几何交给 TDesign 默认 -->
@@ -148,11 +136,20 @@ const footText = computed(() => {
       :label="false"
     />
 
-    <!-- ③ 数值行 -->
-    <t-space align="center" justify="space-between" class="window-meta">
-      <span class="num-strong">{{ usedText }}</span>
-      <span v-if="percentText" class="num-strong">{{ percentText }}</span>
-    </t-space>
+    <!-- ③ 数值行：有计数时倒计时另起一行右对齐，只有百分比时同行展示 -->
+    <div class="window-meta">
+      <div v-if="hasCounts" class="window-meta-row">
+        <span class="num-strong">{{ usedText }}</span>
+        <span class="num-strong">{{ percentText }}</span>
+      </div>
+      <div v-else class="window-meta-row">
+        <span class="num-strong">{{ usedText }}</span>
+        <span v-if="hasReset" class="muted window-reset">{{ resetText }}</span>
+      </div>
+      <div v-if="hasCounts && hasReset" class="muted window-reset window-reset--next-line">
+        {{ resetText }}
+      </div>
+    </div>
 
     <!-- ④ 脚注行（可选） -->
     <div v-if="footText" class="muted window-foot">{{ footText }}</div>

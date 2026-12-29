@@ -116,6 +116,20 @@ describe('VolcPlanSection', () => {
     expect(text).not.toContain('总 Token')
   })
 
+  it('puts the reset countdown on the usage row instead of the window header', () => {
+    const wrapper = mountWithTDesign(VolcPlanSection, { props: baseProps() })
+    const block = wrapper.find('.window-block')
+    // 标题行只留窗口名与标签
+    expect(block.find('.window-head').text()).toBe('5 小时窗口')
+    // 数值行：左计数、右百分比，倒计时含绝对时刻另起一行右对齐
+    expect(block.find('.window-meta-row').text()).toBe('已用 500 / 1.0K AFP50.0%')
+    expect(block.find('.window-reset--next-line').text()).toMatch(
+      /^.+后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）$/,
+    )
+    // 旧脚注里的「重置于 ...」整行已删除
+    expect(block.text()).not.toContain('重置于')
+  })
+
   it('keeps the model daily quota off the card, with the caveat inside the dialog', async () => {
     const wrapper = mountWithTDesign(VolcPlanSection, { props: baseProps() })
     const card = wrapper.text()
