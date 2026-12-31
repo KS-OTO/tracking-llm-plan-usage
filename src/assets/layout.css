@@ -490,10 +490,10 @@
   margin-top: var(--td-size-2);
 }
 
-/* 用量百分比条：只把轨道加宽一点（默认 --td-size-3 = 8px → 11px），
+/* 用量百分比条：只把轨道抬高一点点（默认 --td-size-3 = 8px → 9px），
  * 高度与圆角仍沿用 TDesign，不做其它几何覆盖。 */
 .window-block > .t-progress .t-progress__bar {
-  height: 11px;
+  height: 9px;
 }
 
 /* 次要文本第一档（最淡，用于纯背景性说明） */
@@ -704,7 +704,21 @@
   text-align: center;
 }
 
+/* 头部倒计时跟着 .last-updated 一起走正文小字，不要 TDesign 的 headline 28px；
+ * 全局规则压过 TDesign 的 `.t-statistic-content-value`（0-1-0，同特异性后加载胜）。 */
+.app-menu .last-updated__countdown .t-statistic-content-value {
+  font-size: inherit;
+  line-height: inherit;
+  font-family: inherit;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 1199px) {
+  .app-menu.t-head-menu .t-menu__operations .last-updated {
+    display: none !important;
+  }
+
   .app-status-compact {
     display: block;
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch, type Component } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch, type Component } from 'vue'
 import { storeToRefs } from 'pinia'
 import { RefreshIcon, MoonIcon, SunnyIcon } from 'tdesign-icons-vue-next'
 import enUSLocale from 'tdesign-vue-next/es/locale/en_US'
@@ -53,6 +53,7 @@ const {
   novita,
   loading,
   lastUpdated,
+  nextRefreshAt,
   site,
   refreshIntervalSeconds,
 } = storeToRefs(dashboard)
@@ -545,6 +546,24 @@ const balanceSections = computed(() =>
 
 const lastUpdatedText = computed(() => (lastUpdated.value ? formatClock(lastUpdated.value) : ''))
 
+/** 距下次自动刷新的整秒倒计时，供 t-statistic 的数值动画逐秒更新。 */
+const countdownSeconds = ref(0)
+// TDesign 的 watch(value) 调 start() 时不传 from，只从 animation.valueFrom 取值；
+// 所以每次递减前把「上一秒的值」写进 valueFrom，补间才是 299→298 而非 0→298。
+const countdownAnimation = ref({ duration: 600, valueFrom: 0 })
+let countdownTimer: ReturnType<typeof setInterval> | undefined
+
+function updateCountdown(): void {
+  const target = nextRefreshAt.value?.getTime()
+  const next = target ? Math.max(0, Math.ceil((target - Date.now()) / 1000)) : 0
+  countdownAnimation.value = { duration: 600, valueFrom: countdownSeconds.value }
+  countdownSeconds.value = next
+}
+
+updateCountdown()
+countdownTimer = setInterval(updateCountdown, 1000)
+onUnmounted(() => clearInterval(countdownTimer))
+
 // ---------------------------------------------------------------------------
 // 站点自定义（站点名 / Logo / favicon）：由 /api/status 的 site 字段驱动
 // ---------------------------------------------------------------------------
@@ -668,10 +687,21 @@ watch(
             <t-space size="medium" align="center">
               <!-- 时间文案整块在窄屏撤出导航（≤1199 时 display 变 none，值见 layout.css
                    的 --app-last-updated-display），改由内容区顶部的 .app-status-compact
-                   承担 —— 两处不会同时可见。自动刷新恒开，头部只展示最后更新时间。 -->
-              <span class="last-updated" aria-live="polite">
-                <span class="last-updated__label">{{ t('header.updatedAt') }}</span>
-                <span class="num">{{ lastUpdatedText || t('common.noData') }}</span>
+                   承担 —— 两处不会同时可见。自动刷新恒开，头部展示「更新于 HH:MM，将于 XXX 秒后更新」。 -->
+              <span class="last-updated">
+                <span class="num">{{
+                  t('header.updatedAt', { time: lastUpdatedText || t('common.noData') })
+                }}</span>
+                <span v-if="nextRefreshAt" class="last-updated__countdown">
+                  <span>{{ t('header.nextRefreshBefore') }}</span>
+                  <t-statistic
+                    :value="countdownSeconds"
+                    :animation="countdownAnimation"
+                    :decimal-places="0"
+                    :separator="''"
+                  />
+                  <span>{{ t('header.nextRefreshAfter') }}</span>
+                </span>
               </span>
               <t-tooltip :content="t('header.themeTooltip')">
                 <t-button
@@ -715,7 +745,11 @@ watch(
         <!-- 手机上导航只放得下「品牌 + 操作」，时间文案下移到内容区顶部
              （同一份数据渲染两次：header 那份在窄屏被 CSS 隐藏，此份加了 aria-hidden） -->
         <p class="app-status-compact" aria-hidden="true">
-          {{ t('header.updatedAt') }} {{ lastUpdatedText || t('common.noData') }}
+          {{ t('header.updatedAt', { time: lastUpdatedText || t('common.noData') }) }}
+          <template v-if="nextRefreshAt">
+            {{ t('header.nextRefreshBefore', { seconds: '' }) }}{{ countdownSeconds
+            }}{{ t('header.nextRefreshAfter') }}
+          </template>
         </p>
         <!-- 全局失败聚合：N 个平台失败 + 一键重试（P0-5） -->
         <t-alert v-if="failedProviders.length > 0" theme="error" class="global-failure-alert">
@@ -883,6 +917,37 @@ watch(
   color: var(--td-text-color-placeholder);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.last-updated__countdown {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.last-updated__countdown .t-statistic {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.last-updated__countdown .t-statistic-content {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: inherit;
+  color: inherit;
+}
+
+.last-updated__countdown .t-statistic-content-value {
+  font-size: inherit !important;
+  line-height: inherit !important;
+  font-family: inherit !important;
+  font-weight: inherit !important;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 主容器：撑满视口后再限制最大宽度并居中。
