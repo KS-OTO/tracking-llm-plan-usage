@@ -28,7 +28,7 @@ export const enUS = {
     tabOverview: 'Overview',
     tabSubscription: 'Plans',
     tabBalance: 'Balances',
-    updatedAt: 'Updated',
+    updatedAt: 'Updated ',
     headerRefreshTooltip: 'Auto-refreshes every {seconds}s; click Refresh to fetch latest data now',
     themeTooltip: 'Toggle light / dark theme',
     switchToLight: 'Switch to light mode',
