@@ -53,8 +53,6 @@ const {
   novita,
   loading,
   lastUpdated,
-  nextRefreshAt,
-  autoRefresh,
   site,
   refreshIntervalSeconds,
 } = storeToRefs(dashboard)
@@ -77,14 +75,9 @@ const displaySiteName = computed(() =>
 
 const activeTab = ref<string>('overview')
 
-/** 自动刷新开关联动（含键盘可达补偿：t-switch 1.20.6 无键盘支持，change 事件兜底）。 */
 /** 菜单切换：归位滚动，落点可预期（UX：切 Tab 后滚动位置不可预期）。 */
 function onMenuChange(): void {
   window.scrollTo({ top: 0 })
-}
-
-function onAutoRefreshToggle(): void {
-  // v-model 已更新，此处仅作联动钩子（未来可挂统计/持久化）
 }
 
 /** 锚点跳转：切 Tab → 等渲染 → 平滑滚动到卡片（手动补偿 sticky header 高度）→ 高亮闪烁。 */
@@ -552,16 +545,6 @@ const balanceSections = computed(() =>
 
 const lastUpdatedText = computed(() => (lastUpdated.value ? formatClock(lastUpdated.value) : ''))
 
-/**
- * 下一次自动刷新的时刻。
- *
- * 为空代表**没有下一次**（自动刷新已关闭，或页面在后台被暂停），
- * 此时文案落到「已暂停」——比显示一个永不到来的时间更诚实。
- */
-const nextRefreshText = computed(() =>
-  nextRefreshAt.value ? formatClock(nextRefreshAt.value) : '',
-)
-
 // ---------------------------------------------------------------------------
 // 站点自定义（站点名 / Logo / favicon）：由 /api/status 的 site 字段驱动
 // ---------------------------------------------------------------------------
@@ -685,31 +668,11 @@ watch(
             <t-space size="medium" align="center">
               <!-- 时间文案整块在窄屏撤出导航（≤1199 时 display 变 none，值见 layout.css
                    的 --app-last-updated-display），改由内容区顶部的 .app-status-compact
-                   承担 —— 两处不会同时可见。这里保留「更新于 / 下次刷新 / ·」的完整结构，
-                   宽屏下 gap 负责间距（模板换行空白会被编译器折叠）。 -->
+                   承担 —— 两处不会同时可见。自动刷新恒开，头部只展示最后更新时间。 -->
               <span class="last-updated" aria-live="polite">
-                <span class="last-updated__updated">
-                  <span class="last-updated__label">{{ t('header.updatedAt') }}</span>
-                  <span class="num">{{ lastUpdatedText || t('common.noData') }}</span>
-                </span>
-                <span class="last-updated__sep">·</span>
-                <span class="last-updated__next">
-                  <span class="last-updated__label">{{ t('header.nextRefresh') }}</span>
-                  <span class="num">{{ nextRefreshText || t('common.paused') }}</span>
-                </span>
+                <span class="last-updated__label">{{ t('header.updatedAt') }}</span>
+                <span class="num">{{ lastUpdatedText || t('common.noData') }}</span>
               </span>
-              <t-tooltip
-                :content="t('header.autoRefreshTooltip', { seconds: refreshIntervalSeconds })"
-              >
-                <span class="switch-wrap">
-                  <t-switch
-                    v-model="autoRefresh"
-                    size="small"
-                    :aria-label="t('header.autoRefreshLabel')"
-                    @change="onAutoRefreshToggle"
-                  />
-                </span>
-              </t-tooltip>
               <t-tooltip :content="t('header.themeTooltip')">
                 <t-button
                   theme="default"
@@ -735,10 +698,14 @@ watch(
                 </t-button>
               </t-tooltip>
               <!-- 手动刷新：force=true —— 服务端跳过 TTL 缓存，并顺带刷新火山推理 -->
-              <t-button theme="primary" :loading="loading" @click="refresh(true)">
-                <template #icon><RefreshIcon /></template>
-                <span class="app-refresh-text">{{ t('common.refresh') }}</span>
-              </t-button>
+              <t-tooltip
+                :content="t('header.headerRefreshTooltip', { seconds: refreshIntervalSeconds })"
+              >
+                <t-button theme="primary" :loading="loading" @click="refresh(true)">
+                  <template #icon><RefreshIcon /></template>
+                  <span class="app-refresh-text">{{ t('common.refresh') }}</span>
+                </t-button>
+              </t-tooltip>
             </t-space>
           </template>
         </t-head-menu>
@@ -748,8 +715,7 @@ watch(
         <!-- 手机上导航只放得下「品牌 + 操作」，时间文案下移到内容区顶部
              （同一份数据渲染两次：header 那份在窄屏被 CSS 隐藏，此份加了 aria-hidden） -->
         <p class="app-status-compact" aria-hidden="true">
-          {{ t('header.updatedAt') }} {{ lastUpdatedText || t('common.noData') }} ·
-          {{ t('header.nextRefresh') }} {{ nextRefreshText || t('common.paused') }}
+          {{ t('header.updatedAt') }} {{ lastUpdatedText || t('common.noData') }}
         </p>
         <!-- 全局失败聚合：N 个平台失败 + 一键重试（P0-5） -->
         <t-alert v-if="failedProviders.length > 0" theme="error" class="global-failure-alert">
@@ -907,16 +873,8 @@ watch(
   display: none;
 }
 
-.switch-wrap {
-  display: inline-flex;
-}
-
 /* inline-flex + gap：时间文案拆成多个 span 后，模板里的换行空白会被编译器折叠掉
- * （.text() 会变成「更新于15:20:36·下次刷新15:21:36」），间距改由 gap 保证。
- *
- * display 走变量：窄屏要把整块时间文案从导航里撤掉（改由内容区顶部的
- * .app-status-compact 承担），而这条规则是 scoped 的（特异性 0-2-0），
- * 全局样式表里的 @media 覆盖不了它 —— 值的唯一来源在 layout.css 第 5 节。 */
+ * （.text() 会变成「更新于15:20:36」），间距改由 gap 保证。
 .last-updated {
   display: var(--app-last-updated-display, inline-flex);
   align-items: baseline;

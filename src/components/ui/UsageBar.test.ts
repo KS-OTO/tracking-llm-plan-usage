@@ -60,14 +60,14 @@ describe('UsageBar', () => {
 
   it('缺 remaining / resetAt 时对应段落不渲染', () => {
     const bar = mountBar({ remaining: null, resetAt: null })
-    // 只有剩余与重置都不成立时脚注才整段消失
+    // 缺 remaining / resetAt 时对应段落不渲染
     expect(bar.find('.window-foot').exists()).toBe(false)
-    // 重置时刻移到数值行：缺失时不留空占位
-    expect(bar.find('.window-reset').exists()).toBe(false)
-    // 剩余缺失但重置时刻还在时，脚注只剩平台说明/状态；倒计时仍在数值行
+    // 重置时刻与剩余都在合并行：全缺失时不留空占位
+    expect(bar.find('.window-reset-row').exists()).toBe(false)
+    // 剩余缺失但重置时刻还在时，合并行只剩倒计时
     const partial = mountBar({ remaining: null })
     expect(partial.find('.window-foot').exists()).toBe(false)
-    expect(partial.find('.window-meta').text()).toContain('后重置')
+    expect(partial.find('.window-reset-row').text()).toContain('后重置')
     expect(partial.text()).not.toContain('剩余')
   })
 
@@ -84,7 +84,7 @@ describe('UsageBar', () => {
     })
     expect(money.find('.window-meta').text()).toContain('¥12.00 / ¥100.00')
     // 货币是**符号前置**：两个数字各自带符号，读者不必猜单位管到哪一段
-    expect(money.find('.window-foot').text()).toContain('剩余 ¥88.00')
+    expect(money.find('.window-reset-row').text()).toContain('剩余 ¥88.00')
     // count：整数 + 千分位，不缩写
     const count = mountBar({ used: 12_345, total: 999_999, countKind: 'count' })
     expect(count.find('.window-meta').text()).toContain('12,345 / 999,999')
@@ -92,11 +92,11 @@ describe('UsageBar', () => {
 
   it('非货币单位后置，货币符号只在每个数值前出现一次', () => {
     // 非货币：量纲跟在数值后（「24.0K 次」），与旧写法一致
-    expect(mountBar().find('.window-foot').text()).toContain('剩余 24.0K 次')
+    expect(mountBar().find('.window-reset-row').text()).toContain('剩余 24.0K 次')
     // 货币：两个数字各带一次符号，行尾不再重复
     const money = mountBar({ used: 12, total: 100, remaining: 88, unit: '¥', countKind: 'money' })
     expect(money.find('.window-meta').text()).toContain('已用 ¥12.00 / ¥100.00')
-    expect(money.find('.window-meta').text().match(/¥/g)).toHaveLength(2)
+    expect(money.find('.window-meta').text().match(/¥/g)).toHaveLength(3)
   })
 
   it('平台专属说明随窗口从模型里来，追加到脚注行末尾', () => {
@@ -108,28 +108,29 @@ describe('UsageBar', () => {
     expect(bar.find('.window-head .t-tag').text()).toBe('上游限流中')
     // 标题行只留窗口名 + 状态标签；不再显示倒计时
     expect(bar.find('.window-head').text()).toBe('5 小时窗口上游限流中')
-    // 标签已经把话说完了；脚注只留剩余，别把同一句解释再写一遍
-    expect(bar.find('.window-foot').text()).not.toContain('限流')
-    expect(bar.find('.window-foot').text()).toBe('剩余 24.0K 次')
+    // 标签已经把话说完了；合并行只留倒计时+剩余，别把同一句解释再写一遍
+    expect(bar.find('.window-foot').exists()).toBe(false)
+    expect(bar.find('.window-reset-row').text()).toContain('剩余 24.0K 次')
+    expect(bar.find('.window-reset-row').text()).not.toContain('限流')
   })
 
-  it('倒计时移到数值行：有计数时另起一行，只有百分比时同行右对齐', () => {
+  it('倒计时与剩余合并到同一行，有计数时另起一行；只有百分比时同行右对齐', () => {
     const counted = mountBar()
     expect(counted.find('.window-head').text()).toBe('5 小时窗口')
     expect(counted.find('.window-meta-row').text()).toBe('已用 40.0K / 64.0K 次62.4%')
-    const nextLine = counted.find('.window-reset--next-line')
-    expect(nextLine.text()).toMatch(/后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）$/)
-    expect(counted.find('.window-foot').text()).not.toContain('重置于')
+    const resetRow = counted.find('.window-reset-row')
+    expect(resetRow.text()).toMatch(/^.+后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）剩余 24\.0K 次$/)
+    expect(counted.find('.window-foot').exists()).toBe(false)
 
     const percentOnly = mountBar({ used: null, total: null, remaining: null })
     expect(percentOnly.find('.window-meta-row').text()).toMatch(
       /^已用 62\.4%.+后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）$/,
     )
-    expect(percentOnly.find('.window-reset--next-line').exists()).toBe(false)
+    expect(percentOnly.find('.window-reset-row').exists()).toBe(false)
   })
 
   it('四段齐全时 DOM 顺序固定：标题 → 进度 → 数值 → 脚注', () => {
-    const bar = mountBar()
+    const bar = mountBar({ note: '周期 30 天' })
     const html = bar.html()
     // 找的是 class 名（不带前导点）：DOM 里不会有 ".window-head" 这种字面串
     const order = ['window-head', 't-progress', 'window-meta', 'window-foot'].map((name) =>

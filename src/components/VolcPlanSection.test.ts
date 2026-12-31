@@ -116,15 +116,16 @@ describe('VolcPlanSection', () => {
     expect(text).not.toContain('总 Token')
   })
 
-  it('puts the reset countdown on the usage row instead of the window header', () => {
+  it('puts the reset countdown and remaining together on the usage row', () => {
     const wrapper = mountWithTDesign(VolcPlanSection, { props: baseProps() })
     const block = wrapper.find('.window-block')
     // 标题行只留窗口名与标签
     expect(block.find('.window-head').text()).toBe('5 小时窗口')
-    // 数值行：左计数、右百分比，倒计时含绝对时刻另起一行右对齐
+    // 数值行：左计数、右百分比
     expect(block.find('.window-meta-row').text()).toBe('已用 500 / 1.0K AFP50.0%')
-    expect(block.find('.window-reset--next-line').text()).toMatch(
-      /^.+后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）$/,
+    // 倒计时含绝对时刻 + 剩余量合并到下一行
+    expect(block.find('.window-reset-row').text()).toMatch(
+      /^.+后重置（\d{1,2}\/\d{1,2} \d{2}:\d{2}）剩余 .+ AFP$/,
     )
     // 旧脚注里的「重置于 ...」整行已删除
     expect(block.text()).not.toContain('重置于')

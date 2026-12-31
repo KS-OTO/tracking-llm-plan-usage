@@ -36,8 +36,8 @@ describe('i18n 插值与语言切换', () => {
   })
 
   it('保留消息编译器，{name} 插值在运行时展开', () => {
-    expect(t('header.autoRefreshTooltip', { seconds: 30 })).toContain('30')
-    expect(t('header.autoRefreshTooltip', { seconds: 30 })).not.toContain('{seconds}')
+    expect(t('header.headerRefreshTooltip', { seconds: 30 })).toContain('30')
+    expect(t('header.headerRefreshTooltip', { seconds: 30 })).not.toContain('{seconds}')
   })
 
   it('切换 en-US 后 typed key 与 tr() 同步翻译', () => {

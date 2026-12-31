@@ -458,16 +458,27 @@
 .window-meta {
   display: flex;
   flex-direction: column;
-  gap: var(--td-size-1);
+  gap: var(--td-size-2);
   margin-top: var(--td-size-4);
 }
 
 .window-meta-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--td-size-2) var(--td-size-4);
+}
+
+/* 重置倒计时 + 剩余量合并成一行：左对齐倒计时与绝对时刻，右对齐剩余量。
+ * 窄卡放不下时整组换行，不拆断倒计时；`min-width: 0` 让 flex 子项能收缩换行。 */
+.window-reset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--td-size-1) var(--td-size-4);
+  min-width: 0;
 }
 
 .window-reset {
@@ -475,12 +486,14 @@
   white-space: nowrap;
 }
 
-.window-reset--next-line {
-  text-align: right;
-}
-
 .window-foot {
   margin-top: var(--td-size-2);
+}
+
+/* 用量百分比条：只把轨道加宽一点（默认 --td-size-3 = 8px → 11px），
+ * 高度与圆角仍沿用 TDesign，不做其它几何覆盖。 */
+.window-block > .t-progress .t-progress__bar {
+  height: 11px;
 }
 
 /* 次要文本第一档（最淡，用于纯背景性说明） */

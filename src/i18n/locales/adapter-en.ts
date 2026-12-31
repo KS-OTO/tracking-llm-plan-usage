@@ -61,6 +61,7 @@ export const ADAPTER_EN: Record<string, string> = {
   不允许: 'Not allowed',
 
   // 窗口与重置
+  five_hour: '5-hour window',
   '5 小时窗口': '5-hour window',
   每周窗口: 'Weekly window',
   每月窗口: 'Monthly window',

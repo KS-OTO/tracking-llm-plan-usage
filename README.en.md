@@ -10,11 +10,19 @@
 [![Node](https://img.shields.io/badge/Node-%5E22.18%20%7C%7C%20%3E%3D24.12-339933?logo=node.js&logoColor=white)](package.json)
 [![Demo](https://img.shields.io/badge/Demo-cp--ai101.18bit.cn-2ea44f)](https://cp-ai101.18bit.cn/)
 [![Docs](https://img.shields.io/badge/Docs-Wiki-0052d9?logo=github)](https://github.com/KS-OTO/tracking-llm-plan-usage/wiki)
+[![i18n: 简体中文 / English](https://img.shields.io/badge/i18n-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%2F%20English-2ea44f)](README.md)
 
-Balances and quota windows for **DeepSeek, Volcano Ark, Zhipu, Alibaba Cloud Bailian, Gitee AI,
-Baidu Qianfan, OpenRouter, StepFun, SiliconFlow, Novita AI, New API and Sub2API** (self-hosted gateways) and the **Kimi / MiniMax / OpenCode Go / Command Code / ZenMux**
-subscription plans — all on **one page**. Credentials live only in server-side environment
-variables; the browser never receives a key.
+## All your LLM balances and quota windows on one page
+
+Track **DeepSeek, Volcano Ark, Zhipu, Alibaba Cloud Bailian, Gitee AI,
+Baidu Qianfan, OpenRouter, StepFun, SiliconFlow, Novita AI, New API and Sub2API** (self-hosted gateways)
+and the **Kimi / MiniMax / OpenCode Go / Command Code / ZenMux** subscription plans — all on **one page**.
+Credentials live only in server-side environment variables; the browser never receives a key.
+**One-click 简体中文 / English switch**, with TDesign widgets and backend error messages translated in sync.
+
+> **Why you'll want it:** no more logging into a dozen consoles to check whether your tokens will last
+> the month — one page, one request, 3 API endpoints, and it runs on Cloudflare Workers / EdgeOne /
+> Vercel / your own box with zero keys required to get started.
 
 > **Live demo: <https://cp-ai101.18bit.cn/>** ·
 > **User manual (Wiki): <https://github.com/KS-OTO/tracking-llm-plan-usage/wiki>**
@@ -22,7 +30,8 @@ variables; the browser never receives a key.
 ![Plans tab: quota-window bars with multiple keys side by side](docs/images/plans-dark.png)
 
 <sub>The screenshot shows the "Plans" tab. The same screen in light mode is
-[`plans-light.png`](docs/images/plans-light.png); the "Balance accounts" tab is
+[`plans-light.png`](docs/images/plans-light.png), in English is
+[`plans-en-dark.png`](docs/images/plans-en-dark.png); the "Balance accounts" tab is
 [`accounts-dark.png`](docs/images/accounts-dark.png).</sub>
 
 > This English document is a translation of [`README.md`](README.md). If the two ever disagree,
@@ -114,15 +123,15 @@ you configure anything. Changing a variable only takes effect **after a redeploy
 Every variable has a commented template in `.env.example`; `.env` holds your real values (gitignored,
 never committed). The ones you will touch most:
 
-| Variable                   | Notes                                                                                    |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| `<platform>_API_KEY`       | Per-platform keys / AKs (see the table above) — **all optional**                         |
-| `<platform>_LABEL`         | Account label; shown as the card heading when several keys are configured                |
-| `SITE_NAME`                | Site name, defaults to "LLM 用量监控"; an **explicitly empty** value shows the logo only |
-| `SITE_LOGO_URL`            | Light-mode logo URL (must be https)                                                      |
-| `SITE_LOGO_URL_DARK`       | Dark-mode-only logo; falls back to `SITE_LOGO_URL` when unset                            |
-| `SITE_FAVICON_URL`         | Browser tab icon (must be https)                                                         |
-| `REFRESH_INTERVAL_SECONDS` | Frontend auto-refresh interval in seconds, default `180`, allowed range 10–3600          |
+| Variable                   | Notes                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `<platform>_API_KEY`       | Per-platform keys / AKs (see the table above) — **all optional**                              |
+| `<platform>_LABEL`         | Account label; shown as the card heading when several keys are configured                     |
+| `SITE_NAME`                | Site name, defaults to "LLM Usage Monitor"; an **explicitly empty** value shows the logo only |
+| `SITE_LOGO_URL`            | Light-mode logo URL (must be https)                                                           |
+| `SITE_LOGO_URL_DARK`       | Dark-mode-only logo; falls back to `SITE_LOGO_URL` when unset                                 |
+| `SITE_FAVICON_URL`         | Browser tab icon (must be https)                                                              |
+| `REFRESH_INTERVAL_SECONDS` | Frontend auto-refresh interval in seconds, default `180`, allowed range 10–3600               |
 
 - **Full variable list** (including `HOST` / `PORT` / `NEWAPI_USER_ID` and the rest) →
   [Configuration reference](https://github.com/KS-OTO/tracking-llm-plan-usage/wiki/Configuration)
@@ -162,9 +171,12 @@ asserts there is no drift — so a "documented but ineffective" variable cannot 
   link opening that platform's official model/pricing documentation in a new tab. URLs are looked up
   by card title in `src/modelDocs.ts`, so a platform whose title differs between tabs still needs
   only one mapping.
-- **Predictable refresh cadence**: the header shows both "updated at HH:MM:SS" and
-  "next refresh HH:MM:SS"; when auto-refresh is off or the page moves to the background the latter
-  reads "paused" — it never advertises a time that will not arrive.
+- **Predictable refresh cadence**: the header shows "updated at HH:MM:SS" and a manual Refresh
+  button; auto-refresh runs continuously at `REFRESH_INTERVAL_SECONDS`, with the interval explained in
+  the button's tooltip. Manual refresh bypasses the server TTL cache for live data.
+- **Bilingual UI (简体中文 / English)**: the header `EN` / `中` button switches language on click,
+  auto-detects the browser language and remembers the choice in `localStorage`, syncing
+  `<html lang>`, TDesign's built-in strings and backend error messages across reloads.
 - **Navigation never overflows on narrow screens**: at ≤767px the navbar folds into two rows (brand
   and actions together, the three tabs splitting the second row evenly) and the time text moves down
   to the top of the content area; the anchor offset follows the navbar's real height, so jumping to

@@ -10,10 +10,18 @@
 [![Node](https://img.shields.io/badge/Node-%5E22.18%20%7C%7C%20%3E%3D24.12-339933?logo=node.js&logoColor=white)](package.json)
 [![Demo](https://img.shields.io/badge/Demo-cp--ai101.18bit.cn-2ea44f)](https://cp-ai101.18bit.cn/)
 [![Docs](https://img.shields.io/badge/Docs-Wiki-0052d9?logo=github)](https://github.com/KS-OTO/tracking-llm-plan-usage/wiki)
+[![i18n: 简体中文 / English](https://img.shields.io/badge/i18n-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%2F%20English-2ea44f)](README.en.md)
 
-把 **DeepSeek、火山方舟、智谱、阿里云百炼、模力方舟、百度千帆、OpenRouter、New API**（自托管网关）
-以及 **Kimi / MiniMax / OpenCode Go / Command Code / ZenMux** 订阅套餐，外加 StepFun / SiliconFlow / Novita AI / Sub2API 余额，收进**一个页面**。
-凭据只存在服务端环境变量里，浏览器拿不到任何 Key。
+## 一页看完全部 LLM 余额与额度窗口
+
+把 **DeepSeek、火山方舟、智谱、阿里云百炼、模力方舟、百度千帆、OpenRouter、New API**（自托管网关）、
+**Kimi / MiniMax / OpenCode Go / Command Code / ZenMux** 订阅套餐，
+外加 StepFun / SiliconFlow / Novita AI / Sub2API 余额，收进**一个页面**。
+凭据只存在服务端环境变量里，浏览器拿不到任何 Key。**简体中文 / English 一键切换**，
+TDesign 组件与后端错误提示同步双语。
+
+> **为什么值得关注**：不用再逐个登录十几个控制台确认「这个月还够不够用」——一页、一次请求、
+> 仅 3 个 API 端点；零密钥即可启动，Cloudflare Workers / EdgeOne / Vercel / 自托管都能部署。
 
 > **在线演示：<https://cp-ai101.18bit.cn/>** ·
 > **用户手册（Wiki）：<https://github.com/KS-OTO/tracking-llm-plan-usage/wiki>**
@@ -21,6 +29,7 @@
 ![套餐订阅 Tab：窗口用量条与多 Key 并列](docs/images/plans-dark.png)
 
 <sub>截图为「套餐订阅」Tab。同屏浅色主题见 [`plans-light.png`](docs/images/plans-light.png)，
+英文界面见 [`plans-en-dark.png`](docs/images/plans-en-dark.png)，
 「余额账户」Tab 见 [`accounts-dark.png`](docs/images/accounts-dark.png)。</sub>
 
 ## 这个项目是什么
@@ -158,8 +167,10 @@ bun run dev               # 单进程：前端 5173 + 内置 API（读取 .env�
   中文取拼音、拉丁名取字母，混在同一个序列里（阿里→A、百度→B、DeepSeek→D、OpenRouter→O、智谱→Z）。
 - **「可用模型」直达文档**：每张卡的标题旁有「可用模型 ↗」，新标签打开该平台官方的模型 / 计费文档。
   链接按卡片标题在 `src/modelDocs.ts` 统一查表，同一平台在不同 Tab 标题不同也只需一条映射。
-- **刷新节奏可预期**：顶部同时显示「更新于 HH:MM:SS」与「下次刷新 HH:MM:SS」；
-  关掉自动刷新或页面切到后台时后者显示「已暂停」，不给一个根本不会到来的时间。
+- **刷新节奏可预期**：顶部只显示「更新于 HH:MM:SS」与手动刷新按钮；自动刷新按
+  `REFRESH_INTERVAL_SECONDS` 常驻运行，按钮提示悬停可见，刷新会绕过服务端 TTL 缓存拿实时数据。
+- **中英双语界面**：左上角 `EN` / `中` 一键切换，自动识别浏览器语言并记住选择（`localStorage`），
+  同时切换 `<html lang>`、TDesign 内置文案与后端错误提示；刷新页面不丢失。
 - **窄屏导航不溢出**：≤767px 时导航收成两行（品牌与操作同行、三个 Tab 等分第二行），
   时间文案下移到内容区顶部；锚点避让量跟着导航实际高度走，跳锚点不会把标题压在导航下面。
 - **暗色模式**：一键切换并持久化（localStorage），默认跟随系统 `prefers-color-scheme`。

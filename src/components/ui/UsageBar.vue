@@ -95,17 +95,18 @@ const resetText = computed(() => tr(formatResetAt(props.quota.resetAt ?? -1)))
 const hasReset = computed(() => resetText.value !== '—')
 
 /**
- * ④ 脚注行：剩余量 · 上游状态说明 · 平台补充说明。
+ * ④ 脚注行：上游状态说明 · 平台补充说明。
  *
- * 重置时刻已并入数值行旁的 `formatResetAt` 文案，这里不再重复固定日期行；
- * 上游状态说明与平台补充说明保持原样，信息不丢。
+ * 剩余量已并入数值行下方的「倒计时 + 剩余」合并行，重置时刻也由 `formatResetAt`
+ * 并入倒计时，这里不再重复；上游状态说明与平台补充说明保持原样，信息不丢。
+ */
+/**
+ * ④ 脚注行：上游状态说明 · 平台补充说明。
+ * 剩余量与倒计时已合并到数值行下方的 `resetRowText`，这里不再重复。
  */
 const footText = computed(() => {
-  const { remaining, status, note } = props.quota
+  const { status, note } = props.quota
   const parts: string[] = []
-  if (remaining !== null) {
-    parts.push(tr(`剩余 ${amountText(remaining)}`))
-  }
   // `rate-limited` 不产生脚注文案（标签已说明），其余未知状态仍原样交代
   const statusNote = status ? windowStatusNote(status) : null
   if (statusNote) {
@@ -116,6 +117,14 @@ const footText = computed(() => {
     parts.push(tr(note))
   }
   return parts.join(' · ')
+})
+
+/** 「倒计时 + 剩余 XX」并成一行；任一项缺失时不留空位。 */
+const resetRowText = computed(() => {
+  const { remaining } = props.quota
+  const text = hasReset.value ? resetText.value : ''
+  const restText = remaining !== null ? tr(`剩余 ${amountText(remaining)}`) : ''
+  return { reset: text, remaining: restText }
 })
 </script>
 
@@ -136,22 +145,23 @@ const footText = computed(() => {
       :label="false"
     />
 
-    <!-- ③ 数值行：有计数时倒计时另起一行右对齐，只有百分比时同行展示 -->
+    <!-- ③ 数值行 + 合并的「倒计时 · 剩余」行 -->
     <div class="window-meta">
-      <div v-if="hasCounts" class="window-meta-row">
+      <div class="window-meta-row">
         <span class="num-strong">{{ usedText }}</span>
-        <span class="num-strong">{{ percentText }}</span>
+        <span v-if="percentText" class="num-strong">{{ percentText }}</span>
+        <span v-else-if="hasReset" class="muted window-reset">{{ resetText }}</span>
       </div>
-      <div v-else class="window-meta-row">
-        <span class="num-strong">{{ usedText }}</span>
-        <span v-if="hasReset" class="muted window-reset">{{ resetText }}</span>
-      </div>
-      <div v-if="hasCounts && hasReset" class="muted window-reset window-reset--next-line">
-        {{ resetText }}
+      <div
+        v-if="hasCounts && (resetRowText.reset || resetRowText.remaining)"
+        class="muted window-reset-row"
+      >
+        <span v-if="resetRowText.reset" class="window-reset">{{ resetRowText.reset }}</span>
+        <span v-if="resetRowText.remaining">{{ resetRowText.remaining }}</span>
       </div>
     </div>
 
-    <!-- ④ 脚注行（可选） -->
+    <!-- ④ 脚注行（可选）：平台说明/状态说明；剩余量已并入上方合并行 -->
     <div v-if="footText" class="muted window-foot">{{ footText }}</div>
   </div>
 </template>
